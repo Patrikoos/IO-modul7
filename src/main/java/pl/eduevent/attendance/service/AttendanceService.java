@@ -7,6 +7,7 @@ import pl.eduevent.attendance.dto.AttendanceList;
 import pl.eduevent.attendance.dto.AttendanceListEntry;
 import pl.eduevent.attendance.dto.ParticipationHistoryEntry;
 import pl.eduevent.attendance.dto.QrCodeView;
+import pl.eduevent.attendance.integration.AttendanceUserClient;
 import pl.eduevent.attendance.model.AttendanceStatus;
 import pl.eduevent.attendance.repository.AttendanceRepository;
 
@@ -19,6 +20,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class AttendanceService {
     private final AttendanceRepository attendanceRepository;
+    private final AttendanceUserClient attendanceUserClient;
 
     public List<AttendanceListEntry> getAttendanceList(UUID eventID){
         return null;
