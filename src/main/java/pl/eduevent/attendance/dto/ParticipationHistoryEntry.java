@@ -5,7 +5,7 @@ import pl.eduevent.attendance.model.AttendanceStatus;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-public record AttendanceHistoryEntry(
+public record ParticipationHistoryEntry(
         UUID eventID,
         String eventTitle,
         LocalDateTime eventDate,
