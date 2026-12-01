@@ -40,7 +40,7 @@ public class AttendanceService {
         return null;
     }
 
-    List<ParticipationHistoryEntry> getOwnHistory(){
+    public List<ParticipationHistoryEntry> getOwnHistory(){
         return null;
     }
 }
