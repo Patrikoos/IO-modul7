@@ -77,16 +77,27 @@ CREATE INDEX idx_registrations_user_id ON event_registrations (user_id);
 CREATE TABLE attendances (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     event_id            UUID        NOT NULL REFERENCES events (id) ON DELETE CASCADE,
-    user_id             UUID        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    present             BOOLEAN     NOT NULL DEFAULT FALSE,
+    participant_id      UUID        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    status              VARCHAR(32) NOT NULL DEFAULT 'NIEOZNACZONA'
+                                    CHECK (status IN ('NIEOZNACZONA', 'OBECNY', 'NIEOBECNY')),
     confirmation_method VARCHAR(32) CHECK (confirmation_method IN ('MANUAL', 'CODE', 'QR')),
-    confirmed_by        UUID        REFERENCES users (id) ON DELETE SET NULL,
-    confirmed_at        TIMESTAMPTZ,
-    CONSTRAINT uq_attendances_event_user UNIQUE (event_id, user_id)
+    marked_by           UUID        REFERENCES users (id) ON DELETE SET NULL,
+    marked_at           TIMESTAMPTZ,
+    CONSTRAINT uq_attendances_event_participant UNIQUE (event_id, participant_id)
 );
 
 CREATE INDEX idx_attendances_event_id ON attendances (event_id);
-CREATE INDEX idx_attendances_user_id ON attendances (user_id);
+CREATE INDEX idx_attendances_participant_id ON attendances (participant_id);
+
+CREATE TABLE attendances_qr_code(
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    event_id            UUID        NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+    token               VARCHAR(100) NOT NULL,
+    created_at          TIMESTAMPZ,
+    expires_at          TIMESTAMPZ,
+    CONSTRAINT uq_attendances_qr_code_event_token UNIQUE (event_id, token)
+)
+CREATE INDEX idx_attendances_qr_code_event_id ON attendances_qr_code (event_id);
 
 -- ----------------------------------------------------------------------------
 -- Moduł 7: Powiadomienia i komunikacja z uczestnikami
