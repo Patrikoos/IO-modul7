@@ -93,8 +93,8 @@ CREATE TABLE attendances_qr_code(
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     event_id            UUID        NOT NULL REFERENCES events (id) ON DELETE CASCADE,
     token               VARCHAR(100) NOT NULL,
-    created_at          TIMESTAMPZ,
-    expires_at          TIMESTAMPZ,
+    created_at          TIMESTAMPTZ,
+    expires_at          TIMESTAMPTZ,
     CONSTRAINT uq_attendances_qr_code_event_token UNIQUE (event_id, token)
 )
 CREATE INDEX idx_attendances_qr_code_event_id ON attendances_qr_code (event_id);
