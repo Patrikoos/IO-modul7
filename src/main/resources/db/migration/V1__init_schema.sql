@@ -96,7 +96,7 @@ CREATE TABLE attendances_qr_code(
     created_at          TIMESTAMPTZ,
     expires_at          TIMESTAMPTZ,
     CONSTRAINT uq_attendances_qr_code_event_token UNIQUE (event_id, token)
-)
+);
 CREATE INDEX idx_attendances_qr_code_event_id ON attendances_qr_code (event_id);
 
 -- ----------------------------------------------------------------------------

@@ -5,7 +5,7 @@ import pl.eduevent.attendance.model.AttendanceStatus;
 import java.util.UUID;
 
 public record AttendanceListEntry(
-        UUID participantID,
+        UUID participantId,
         String displayName,
         AttendanceStatus status
 ) {

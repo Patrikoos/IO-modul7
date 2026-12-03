@@ -11,5 +11,9 @@ public interface AttendanceUserClient {
 
     boolean isAdmin();
 
+    default boolean isOrganizer() {
+        return false;
+    }
+
     Map<UUID, String> getDisplayNames(Set<UUID> userIds);
 }
