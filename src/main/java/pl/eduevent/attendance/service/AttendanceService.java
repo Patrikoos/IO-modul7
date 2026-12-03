@@ -116,7 +116,7 @@ public class AttendanceService implements IAttendanceService {
     @Transactional
     public QrCodeView generateQrCode(@NonNull UUID eventID, @NonNull LocalDateTime expiresAt) {
         requireEventOrganizer(eventID);
-        if (!expiresAt.isAfter(LocalDateTime.now())) {
+        if (!expiresAt.isAfter(LocalDateTime.now(clock))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Czas zakończenia jest przeszły");
         }
         String token = generateToken();
@@ -175,7 +175,7 @@ public class AttendanceService implements IAttendanceService {
     @Override
     public List<ParticipationHistoryEntry> getOwnHistory() {
         UUID id = attendanceUserClient.getCurrentUserId()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Zaloguj się."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Zaloguj się."));
         List<Attendance> attendanceList = attendanceRepository.findByParticipantId(id);
         if (attendanceList.isEmpty()) {
             return List.of();
