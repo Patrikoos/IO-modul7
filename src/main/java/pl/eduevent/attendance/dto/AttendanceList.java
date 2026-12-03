@@ -3,11 +3,11 @@ package pl.eduevent.attendance.dto;
 import java.util.UUID;
 
 public record AttendanceList(
-        UUID eventID,
-        int participantCount,
+        UUID eventId,
+        int participantsCount,
         int presentCount,
         int absentCount,
         int unmarkedCount,
-        float attendancePercentage
+        Float attendancePercentage
 ) {
 }

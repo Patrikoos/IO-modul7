@@ -45,8 +45,7 @@ public class AttendanceService implements IAttendanceService {
         }
 
         Map<UUID, String> displayNames = attendanceUserClient.getDisplayNames(Set.copyOf(participantIds));
-        Map<UUID, AttendanceStatus> statuses = attendanceRepository.findByEventId(eventId).stream()
-                .collect(Collectors.toMap(Attendance::getParticipantId, Attendance::getStatus));
+        Map<UUID, AttendanceStatus> statuses = findAttendanceStatuses(eventId);
 
         return participantIds.stream()
                 .map(participantId -> new AttendanceListEntry(
@@ -99,12 +98,38 @@ public class AttendanceService implements IAttendanceService {
     }
 
     @Override
-    public AttendanceList getSummary(UUID eventID){
-        return null;
+    public AttendanceList getSummary(UUID eventId) {
+        requireEventOrganizer(eventId);
+        List<UUID> participantIds = attendanceRegistrationClient.findConfirmedParticipantIds(eventId);
+        int participantsCount = participantIds.size();
+        if (participantsCount == 0) {
+            return new AttendanceList(eventId, 0, 0, 0, 0, null);
+        }
+
+        Map<UUID, AttendanceStatus> statuses = findAttendanceStatuses(eventId);
+        int presentCount = 0;
+        int absentCount = 0;
+        for (UUID participantId : participantIds) {
+            AttendanceStatus status = statuses.get(participantId);
+            if (status == AttendanceStatus.OBECNY) {
+                presentCount++;
+            } else if (status == AttendanceStatus.NIEOBECNY) {
+                absentCount++;
+            }
+        }
+
+        int unmarkedCount = participantsCount - presentCount - absentCount;
+        float attendancePercentage = 100f * presentCount / participantsCount;
+        return new AttendanceList(eventId, participantsCount, presentCount, absentCount, unmarkedCount, attendancePercentage);
     }
 
     @Override
     public List<ParticipationHistoryEntry> getOwnHistory(){
         return null;
+    }
+
+    private Map<UUID, AttendanceStatus> findAttendanceStatuses(UUID eventId) {
+        return attendanceRepository.findByEventId(eventId).stream()
+                .collect(Collectors.toMap(Attendance::getParticipantId, Attendance::getStatus));
     }
 }
