@@ -1,0 +1,116 @@
+/*
+ * Dodatki Modułu 1. styles.css jest niezmienioną kopią IO-main/frontend/src/styles.css,
+ * a tutaj są tylko klasy dla widoków, których projekt referencyjny nie ma.
+ */
+
+/* Odcienie, które styles.css wpisuje literalnie (np. .module-pill, .alert-error, .modal-footer),
+   nazwane, żeby dodatki Modułu 1 nie powielały wartości. */
+:root {
+  --primary-soft: #eff6ff;
+  --danger-border: #fca5a5;
+  --surface-muted: #f8fafc;
+}
+
+/* Formularz logowania/rejestracji: .modal osadzony w stronie zamiast nad nią */
+.auth-card {
+  max-height: none;
+  margin: 8px auto 0;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.auth-alert {
+  max-width: 560px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.modal-narrow {
+  max-width: 560px;
+}
+
+a.btn,
+a.tab {
+  text-decoration: none;
+}
+
+/* Zalogowany użytkownik w nagłówku */
+.user-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+/* Role: kolory akcentu i szkicu, bez barw błędu/ostrzeżenia, bo rola nie jest stanem */
+.badge-role-admin {
+  background: var(--primary);
+  color: var(--surface);
+}
+
+.badge-role-organizer {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.badge-role-participant {
+  background: var(--draft-bg);
+  color: var(--draft-text);
+}
+
+.stat-organizer {
+  color: var(--primary);
+}
+
+/* Zmiana roli w stopce karty konta */
+.role-actions {
+  align-items: flex-end;
+}
+
+.role-actions .form-group {
+  flex: 1 1 160px;
+}
+
+/* Nagłówek karty profilu (.event-card) */
+.panel-header {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.form-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.form-group input[aria-invalid='true'] {
+  border-color: var(--danger-border);
+}
+
+.form-group input:disabled {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.form-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  /* minmax(330px) z .events-grid nie mieści się na ekranach ~320 px */
+  .events-grid {
+    grid-template-columns: 1fr;
+  }
+}

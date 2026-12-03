@@ -12,15 +12,15 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 /**
- * Inicjalizator danych deweloperskich — zapewnia istnienie testowego organizatora
- * o UUID zgodnym z StubCurrentUserProvider, aby testy w Swaggerze (POST /api/events)
- * nie kończyły się błędem klucza obcego (events.organizer_id -> users.id).
- * Wyłączony w profilach prod i test.
+ * Inicjalizator danych deweloperskich — aktywny WYŁĄCZNIE w profilu "dev"
+ * oraz po jawnym ustawieniu flagi eduevent.dev.stub-auth=true.
+ * Zapewnia istnienie demonstracyjnego organizatora o UUID zgodnym z StubCurrentUserProvider,
+ * aby testy w Swaggerze / UI (POST /api/events) nie kończyły się błędem klucza obcego.
  */
 @Slf4j
 @Component
-@Profile("!prod & !test")
-@ConditionalOnProperty(name = "eduevent.dev.seed-default-organizer", havingValue = "true", matchIfMissing = true)
+@Profile("dev & !standalone")
+@ConditionalOnProperty(name = "eduevent.dev.stub-auth", havingValue = "true")
 public class DevDataInitializer implements ApplicationRunner {
 
     private final JdbcTemplate jdbcTemplate;
@@ -45,7 +45,7 @@ public class DevDataInitializer implements ApplicationRunner {
                 defaultOrganizerId
         );
         if (inserted > 0) {
-            log.info("[DevDataInitializer] Dodano testowego organizatora (id={}) do tabeli users.", defaultOrganizerId);
+            log.info("[DevDataInitializer] Dodano demonstracyjnego organizatora (id={}) do tabeli users.", defaultOrganizerId);
         }
     }
 }

@@ -1,5 +1,7 @@
 package pl.eduevent.event.controller;
 
+import org.springframework.context.annotation.Profile;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -19,21 +21,32 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import pl.eduevent.event.dto.EventCreateRequest;
 import pl.eduevent.event.dto.EventResponse;
 import pl.eduevent.event.dto.EventUpdateRequest;
+import pl.eduevent.event.dto.PublicEventResponse;
 import pl.eduevent.event.service.EventService;
+import pl.eduevent.event.service.PublicEventCatalog;
 
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
 @RestController
+@Profile("!standalone")
 @RequestMapping("/api/events")
 @Tag(name = "Events", description = "Moduł 2: Zarządzanie cyklem życia wydarzeń")
 public class EventController {
 
     private final EventService eventService;
+    private final PublicEventCatalog catalog;
 
-    public EventController(EventService eventService) {
+    public EventController(EventService eventService, PublicEventCatalog catalog) {
         this.eventService = eventService;
+        this.catalog = catalog;
+    }
+
+    @GetMapping
+    @Operation(summary = "Pobierz publiczny katalog opublikowanych wydarzeń")
+    public List<PublicEventResponse> listPublished() {
+        return catalog.listPublished();
     }
 
     @PostMapping

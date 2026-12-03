@@ -17,6 +17,7 @@ import pl.eduevent.event.exception.EventNotFoundException;
 import pl.eduevent.event.exception.InvalidEventStateException;
 import pl.eduevent.event.model.EventStatus;
 import pl.eduevent.event.service.EventService;
+import pl.eduevent.event.service.PublicEventCatalog;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -48,6 +49,8 @@ class EventControllerTest {
 
     @Mock
     private EventService eventService;
+    @Mock
+    private PublicEventCatalog catalog;
 
     private MockMvc mockMvc;
 
@@ -55,7 +58,7 @@ class EventControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders
                 .standaloneSetup(
-                        new EventController(eventService),
+                        new EventController(eventService, catalog),
                         new EventCategoryController(eventService)
                 )
                 .setControllerAdvice(new EventExceptionHandler())

@@ -432,6 +432,111 @@ class EventServiceTest {
         assertThat(results.get(0).availableSeats()).isEqualTo(38);
     }
 
+    // ---- Testy kontroli dostępu (Gość, Uczestnik, Inny Organizator, Admin) ----
+
+    @Test
+    @DisplayName("Gość (brak uwierzytelnienia) może odczytać szczegóły opublikowanego wydarzenia")
+    void getEventById_publishedByGuest_succeeds() {
+        Event published = buildEvent(EventStatus.PUBLISHED);
+        when(eventRepository.findWithCategoryById(EVENT_ID)).thenReturn(Optional.of(published));
+        when(registrationQueryClient.countConfirmedRegistrations(EVENT_ID)).thenReturn(3);
+
+        EventResponse response = eventService.getEventById(EVENT_ID);
+
+        assertThat(response.id()).isEqualTo(EVENT_ID);
+        assertThat(response.status()).isEqualTo(EventStatus.PUBLISHED);
+    }
+
+    @Test
+    @DisplayName("Gość (brak uwierzytelnienia) nie może odczytać szkicu (DRAFT) ani pobrać /my")
+    void guest_cannotReadDraftOrMyEvents() {
+        Event draft = buildEvent(EventStatus.DRAFT);
+        when(eventRepository.findWithCategoryById(EVENT_ID)).thenReturn(Optional.of(draft));
+        when(currentUserProvider.isAdmin()).thenReturn(false);
+        when(currentUserProvider.getCurrentUserId()).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> eventService.getEventById(EVENT_ID))
+                .isInstanceOf(EventAccessDeniedException.class);
+
+        when(currentUserProvider.isOrganizerOrAdmin()).thenReturn(false);
+        assertThatThrownBy(() -> eventService.getMyEvents())
+                .isInstanceOf(EventAccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("Uczestnik (PARTICIPANT) nie może edytować, publikować, archiwizować ani usuwać wydarzenia")
+    void participant_cannotManageAnyEvent() {
+        Event draft = buildEvent(EventStatus.DRAFT);
+        Event published = buildEvent(EventStatus.PUBLISHED);
+        when(currentUserProvider.isAdmin()).thenReturn(false);
+        when(currentUserProvider.getCurrentUserId()).thenReturn(Optional.of(OTHER_USER_ID));
+        when(currentUserProvider.isOrganizerOrAdmin()).thenReturn(false);
+
+        when(eventRepository.findWithCategoryById(EVENT_ID)).thenReturn(Optional.of(draft));
+        assertThatThrownBy(() -> eventService.publishEvent(EVENT_ID))
+                .isInstanceOf(EventAccessDeniedException.class);
+
+        when(eventRepository.findWithCategoryById(EVENT_ID)).thenReturn(Optional.of(published));
+        assertThatThrownBy(() -> eventService.archiveEvent(EVENT_ID))
+                .isInstanceOf(EventAccessDeniedException.class);
+
+        EventUpdateRequest update = new EventUpdateRequest(
+                "Zmiana", null, LocalDate.of(2026, 12, 12), LocalTime.of(15, 0),
+                60, "Aula A1", null, 50, CATEGORY_ID
+        );
+        assertThatThrownBy(() -> eventService.updateEvent(EVENT_ID, update))
+                .isInstanceOf(EventAccessDeniedException.class);
+
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(published));
+        assertThatThrownBy(() -> eventService.deleteEvent(EVENT_ID))
+                .isInstanceOf(EventAccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("Inny organizator nie może edytować, publikować, archiwizować ani usuwać cudzego wydarzenia")
+    void otherOrganizer_cannotManageForeignEvent() {
+        Event draft = buildEvent(EventStatus.DRAFT);
+        Event published = buildEvent(EventStatus.PUBLISHED);
+        when(currentUserProvider.isAdmin()).thenReturn(false);
+        when(currentUserProvider.getCurrentUserId()).thenReturn(Optional.of(OTHER_USER_ID));
+        when(currentUserProvider.isOrganizerOrAdmin()).thenReturn(true);
+
+        when(eventRepository.findWithCategoryById(EVENT_ID)).thenReturn(Optional.of(draft));
+        assertThatThrownBy(() -> eventService.publishEvent(EVENT_ID))
+                .isInstanceOf(EventAccessDeniedException.class);
+
+        when(eventRepository.findWithCategoryById(EVENT_ID)).thenReturn(Optional.of(published));
+        assertThatThrownBy(() -> eventService.archiveEvent(EVENT_ID))
+                .isInstanceOf(EventAccessDeniedException.class);
+
+        EventUpdateRequest update = new EventUpdateRequest(
+                "Zmiana", null, LocalDate.of(2026, 12, 12), LocalTime.of(15, 0),
+                60, "Aula A1", null, 50, CATEGORY_ID
+        );
+        assertThatThrownBy(() -> eventService.updateEvent(EVENT_ID, update))
+                .isInstanceOf(EventAccessDeniedException.class);
+
+        when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(published));
+        assertThatThrownBy(() -> eventService.deleteEvent(EVENT_ID))
+                .isInstanceOf(EventAccessDeniedException.class);
+    }
+
+    @Test
+    @DisplayName("Administrator może odczytać i opublikować cudzy szkic")
+    void admin_canReadAndPublishForeignDraft() {
+        Event draft = buildEvent(EventStatus.DRAFT);
+        when(currentUserProvider.isAdmin()).thenReturn(true);
+        when(eventRepository.findWithCategoryById(EVENT_ID)).thenReturn(Optional.of(draft));
+        when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(registrationQueryClient.countConfirmedRegistrations(EVENT_ID)).thenReturn(0);
+
+        EventResponse viewed = eventService.getEventById(EVENT_ID);
+        assertThat(viewed.status()).isEqualTo(EventStatus.DRAFT);
+
+        EventResponse published = eventService.publishEvent(EVENT_ID);
+        assertThat(published.status()).isEqualTo(EventStatus.PUBLISHED);
+    }
+
     private void mockOrganizerAuth() {
         when(currentUserProvider.isOrganizerOrAdmin()).thenReturn(true);
         when(currentUserProvider.getCurrentUserId()).thenReturn(Optional.of(ORGANIZER_ID));

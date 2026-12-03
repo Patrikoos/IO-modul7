@@ -4,7 +4,13 @@
 # Log file
 *.log
 
-# Package Files
+# BlueJ files
+*.ctxt
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package Files #
 *.jar
 *.war
 *.nar
@@ -13,34 +19,28 @@
 *.tar.gz
 *.rar
 
-# Virtual machine crash logs
+# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
 
-# Maven
-target/
+/IO/
+docs
+/target/
+
+.env
 pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup
 pom.xml.next
 release.properties
 dependency-reduced-pom.xml
-
-# IntelliJ IDEA
 .idea/
 *.iws
 *.iml
 *.ipr
 out/
-
-# Environment variables
-.env
-
-# Frontend (React / Vite)
 node_modules/
 dist/
 .vite/
-
-# OS
 .DS_Store
 Thumbs.db

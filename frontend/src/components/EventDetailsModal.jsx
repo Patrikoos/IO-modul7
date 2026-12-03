@@ -1,14 +1,23 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import StatusBadge from './StatusBadge.jsx';
 
 export default function EventDetailsModal({
   event,
+  readOnly = false,
   onClose,
   onEdit,
   onPublish,
   onArchive,
   onDelete
 }) {
+  const closeButton = useRef(null);
+  const open = Boolean(event);
+  useEffect(() => {
+    if (!readOnly || !open) return undefined;
+    const opener = document.activeElement;
+    closeButton.current?.focus();
+    return () => opener?.focus();
+  }, [open, readOnly]);
   if (!event) return null;
 
   const isDraft = event.status === 'DRAFT';
@@ -17,7 +26,9 @@ export default function EventDetailsModal({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={event.title}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
         <div className="modal-header">
           <div className="details-title-wrap">
             <h2>{event.title}</h2>
@@ -25,6 +36,7 @@ export default function EventDetailsModal({
           </div>
           <button
             type="button"
+            ref={closeButton}
             className="btn-icon"
             onClick={onClose}
             aria-label="Zamknij"
@@ -54,6 +66,10 @@ export default function EventDetailsModal({
               <span className="detail-label">Prowadzący</span>
               <p className="detail-value">{event.speaker || 'Nie podano'}</p>
             </div>
+            {event.organizerName && <div>
+              <span className="detail-label">Organizator</span>
+              <p className="detail-value">{event.organizerName}</p>
+            </div>}
             <div>
               <span className="detail-label">Miejsca</span>
               <p className="detail-value">
@@ -75,7 +91,7 @@ export default function EventDetailsModal({
 
         <div className="modal-footer modal-footer-between">
           <div className="action-group">
-            {isDraft && (
+            {!readOnly && isDraft && (
               <button
                 type="button"
                 className="btn btn-success"
@@ -84,7 +100,7 @@ export default function EventDetailsModal({
                 Opublikuj
               </button>
             )}
-            {isPublished && (
+            {!readOnly && isPublished && (
               <button
                 type="button"
                 className="btn btn-warning"
@@ -93,7 +109,7 @@ export default function EventDetailsModal({
                 Archiwizuj
               </button>
             )}
-            {!isArchived && (
+            {!readOnly && !isArchived && (
               <>
                 <button
                   type="button"

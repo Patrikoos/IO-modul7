@@ -1,0 +1,447 @@
+openapi: 3.1.0
+info:
+  title: EduEvent – konta i sesje
+  version: 1.0.0
+  description: |
+    Adapter HTTP Modułu 1. Rejestracja i logowanie są publiczne.
+    Operacje na profilu dotyczą właściciela sesji. Zmiana roli działa od kolejnej
+    walidacji istniejącej sesji. Moduły monolitu korzystają także z interfejsów
+    Java IAuth i IUserProfile, które udostępniają m.in. dane do powiadomień.
+security:
+  - sessionBearer: []
+tags:
+  - name: Uwierzytelnianie
+  - name: Profil
+  - name: Administracja
+paths:
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      tags: [Uwierzytelnianie]
+      summary: Zarejestruj uczestnika
+      description: Tworzy konto z rolą PARTICIPANT. Klient loguje się osobnym żądaniem.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Zarejestrowano konto.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Duplicate' }
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      tags: [Uwierzytelnianie]
+      summary: Rozpocznij sesję
+      description: Zwraca losowy identyfikator nowej sesji. Każde udane logowanie tworzy odrębną sesję.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Uwierzytelniono użytkownika.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [Uwierzytelnianie]
+      summary: Zakończ bieżącą sesję
+      description: Unieważnia sesję wskazaną w nagłówku Authorization. Pozostałe sesje konta zachowują ważność.
+      responses:
+        '204':
+          description: Zakończono sesję.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/users/me:
+    get:
+      operationId: getOwnProfile
+      tags: [Profil]
+      summary: Pobierz własny profil
+      description: Serwer ustala właściciela na podstawie sesji.
+      responses:
+        '200':
+          description: Dane zalogowanego użytkownika.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      operationId: updateProfile
+      tags: [Profil]
+      summary: Zaktualizuj własne dane osobowe
+      description: Prześlij komplet trzech pól profilu. Wartości mogą być takie same jak dotychczasowe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProfileRequest' }
+      responses:
+        '204':
+          description: Zapisano dane profilu.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Duplicate' }
+  /api/v1/users/me/login:
+    patch:
+      operationId: changeLogin
+      tags: [Profil]
+      summary: Zmień własny login
+      description: Kolejne logowania używają nowego loginu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeLoginRequest' }
+      responses:
+        '204':
+          description: Zapisano login.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Duplicate' }
+  /api/v1/users/me/password:
+    patch:
+      operationId: changePassword
+      tags: [Profil]
+      summary: Zmień własne hasło
+      description: Wymaga poprawnego starego hasła. Po zapisie wszystkie sesje właściciela tracą ważność, w tym bieżąca.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '204':
+          description: Zapisano hasło. Zaloguj się ponownie.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/admin/users:
+    get:
+      operationId: getAllUsers
+      tags: [Administracja]
+      summary: Pobierz listę kont
+      description: Wymaga aktualnej roli ADMIN. Zwraca wszystkie konta i ich role.
+      responses:
+        '200':
+          description: Lista kont.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminUser' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createUser
+      tags: [Administracja]
+      summary: Utwórz konto uczestnika
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Utworzono konto.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Duplicate' }
+  /api/v1/admin/users/{userId}:
+    delete:
+      operationId: deleteUser
+      tags: [Administracja]
+      summary: Usuń konto i jego sesje
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/UserId' }
+      responses:
+        '204':
+          description: Usunięto konto.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Konto jest powiązane z danymi, które uniemożliwiają usunięcie.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/admin/users/{userId}/login:
+    patch:
+      operationId: changeUserLogin
+      tags: [Administracja]
+      summary: Zmień login konta
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/UserId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeLoginRequest' }
+      responses:
+        '204':
+          description: Zapisano login.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Duplicate' }
+  /api/v1/admin/users/{userId}/password:
+    patch:
+      operationId: resetUserPassword
+      tags: [Administracja]
+      summary: Ustaw nowe hasło i unieważnij wszystkie sesje konta
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/UserId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204':
+          description: Zapisano hasło. Użytkownik może zalogować się ponownie.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/admin/users/{userId}/role:
+    patch:
+      operationId: changeUserRole
+      tags: [Administracja]
+      summary: Przypisz globalną rolę kontu
+      description: Wymaga aktualnej roli ADMIN. Ponowne przypisanie tej samej roli jest dopuszczalne.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: Identyfikator konta, któremu administrator przypisuje rolę.
+          schema: { $ref: '#/components/schemas/UserId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeRoleRequest' }
+      responses:
+        '204':
+          description: Zapisano rolę konta.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    sessionBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: UUID
+      description: |
+        Wyślij nagłówek `Authorization: Bearer <sessionId>`.
+        Użyj identyfikatora zwróconego przez logowanie. Sesja jest ważna przed
+        chwilą expiresAt, domyślnie przez 24 godziny. Traktuj sessionId jak hasło.
+  responses:
+    BadRequest:
+      description: Nieprawidłowy format żądania, nieznane pole lub błąd walidacji danych.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Błędne dane uwierzytelniające lub brak ważnej sesji.
+      headers:
+        WWW-Authenticate:
+          schema: { type: string, const: Bearer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Zalogowane konto nie ma uprawnień administratora.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Po sprawdzeniu uprawnień administratora nie odnaleziono wskazanego konta.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Duplicate:
+      description: Login lub adres e-mail jest zajęty.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    UserId:
+      type: string
+      format: uuid
+      examples: [53b28be2-07c2-481a-9c89-0ba9e6972bf9]
+    Role:
+      type: string
+      enum: [PARTICIPANT, ORGANIZER, ADMIN]
+    Login:
+      type: string
+      description: |
+        Po usunięciu skrajnych białych znaków 3–64 litery ASCII, cyfry,
+        kropki, myślniki lub podkreślenia. Serwer zapisuje małe litery.
+      examples: [anna.nowak]
+    Name:
+      type: string
+      description: Po usunięciu skrajnych białych znaków 1–100 znaków Unicode. Wartość musi zawierać treść i nie może zawierać znaków sterujących.
+      examples: [Żaneta]
+    Email:
+      type: string
+      description: |
+        Serwer usuwa skrajne białe znaki i zamienia litery na małe.
+        Wymagany adres ASCII do 254 znaków, z częścią lokalną do 64 znaków
+        i domeną złożoną z co najmniej dwóch członów.
+      examples: [anna.nowak@example.org]
+    NewPassword:
+      type: string
+      format: password
+      writeOnly: true
+      minLength: 8
+      maxLength: 72
+      description: |
+        Minimum 8 znaków Unicode i maksimum 72 bajty UTF-8. Serwer zachowuje
+        spacje i wielkość liter. Niedozwolone są znak NUL i niesparowane surogaty.
+    ExistingPassword:
+      type: string
+      format: password
+      writeOnly: true
+      maxLength: 128
+      description: Dotychczasowe hasło w oryginalnym brzmieniu.
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [login, password, firstName, lastName, email]
+      properties:
+        login: { $ref: '#/components/schemas/Login' }
+        password: { $ref: '#/components/schemas/NewPassword' }
+        firstName: { $ref: '#/components/schemas/Name' }
+        lastName: { $ref: '#/components/schemas/Name' }
+        email: { $ref: '#/components/schemas/Email' }
+      examples:
+        - login: anna.nowak
+          password: '${HASLO_Z_MENEDZERA}'
+          firstName: Anna
+          lastName: Nowak
+          email: anna.nowak@example.org
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [login, password]
+      properties:
+        login: { $ref: '#/components/schemas/Login' }
+        password: { $ref: '#/components/schemas/ExistingPassword' }
+      examples:
+        - login: anna.nowak
+          password: '${HASLO_Z_MENEDZERA}'
+    UpdateProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, email]
+      properties:
+        firstName: { $ref: '#/components/schemas/Name' }
+        lastName: { $ref: '#/components/schemas/Name' }
+        email: { $ref: '#/components/schemas/Email' }
+      examples:
+        - firstName: Anna
+          lastName: Kowalska
+          email: anna.kowalska@example.org
+    ChangeLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [newLogin]
+      properties:
+        newLogin: { $ref: '#/components/schemas/Login' }
+      examples:
+        - newLogin: anna.kowalska
+    ChangePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [oldPassword, newPassword]
+      properties:
+        oldPassword: { $ref: '#/components/schemas/ExistingPassword' }
+        newPassword: { $ref: '#/components/schemas/NewPassword' }
+      examples:
+        - oldPassword: '${DOTYCHCZASOWE_HASLO}'
+          newPassword: '${NOWE_HASLO_Z_MENEDZERA}'
+    ResetPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [newPassword]
+      properties:
+        newPassword: { $ref: '#/components/schemas/NewPassword' }
+    ChangeRoleRequest:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role: { $ref: '#/components/schemas/Role' }
+      examples:
+        - role: ORGANIZER
+    UserProfile:
+      type: object
+      additionalProperties: false
+      required: [id, login, firstName, lastName, email, role]
+      properties:
+        id: { $ref: '#/components/schemas/UserId' }
+        login: { $ref: '#/components/schemas/Login' }
+        firstName: { $ref: '#/components/schemas/Name' }
+        lastName: { $ref: '#/components/schemas/Name' }
+        email: { $ref: '#/components/schemas/Email' }
+        role: { $ref: '#/components/schemas/Role' }
+      examples:
+        - id: 53b28be2-07c2-481a-9c89-0ba9e6972bf9
+          login: anna.nowak
+          firstName: Anna
+          lastName: Nowak
+          email: anna.nowak@example.org
+          role: PARTICIPANT
+    AdminUser:
+      $ref: '#/components/schemas/UserProfile'
+      description: Wpis na liście kont dostępnej administratorowi.
+    Session:
+      type: object
+      additionalProperties: false
+      required: [sessionId, expiresAt]
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+          description: Poświadczenie zwracane przy logowaniu.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Moment wygaśnięcia w UTC.
+      examples:
+        - sessionId: 7ed77a45-4dd9-445d-8865-7dfd4e4dae80
+          expiresAt: '2027-01-21T12:00:00Z'
+    Problem:
+      type: object
+      required: [status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
