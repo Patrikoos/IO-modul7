@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pl.eduevent.attendance.api.IAttendanceService;
+import pl.eduevent.attendance.dto.AttendanceList;
 import pl.eduevent.attendance.dto.AttendanceListEntry;
 import pl.eduevent.attendance.dto.MarkAttendanceRequest;
 
@@ -29,6 +30,11 @@ public class AttendanceController {
     @GetMapping("/events/{eventId}")
     public List<AttendanceListEntry> getAttendanceList(@PathVariable UUID eventId) {
         return attendanceService.getAttendanceList(eventId);
+    }
+
+    @GetMapping("/events/{eventId}/summary")
+    public AttendanceList getSummary(@PathVariable UUID eventId) {
+        return attendanceService.getSummary(eventId);
     }
 
     @PutMapping("/events/{eventId}/participants/{participantId}")

@@ -2,8 +2,6 @@ package pl.eduevent.attendance.service;
 
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cglib.core.Local;
-import org.springframework.core.task.SimpleAsyncTaskExecutor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +21,6 @@ import pl.eduevent.attendance.repository.QrCodeRepository;
 import pl.eduevent.event.api.EventModuleApi;
 import pl.eduevent.event.dto.EventResponse;
 
-import java.nio.channels.SeekableByteChannel;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
@@ -43,7 +40,6 @@ public class AttendanceService implements IAttendanceService {
     private final EventModuleApi eventModuleApi;
     private final Clock clock;
     private static final SecureRandom random = new SecureRandom();
-    private final SimpleAsyncTaskExecutor applicationTaskExecutor;
 
     private record EventAttendanceData(
             List<UUID> participantIds,
@@ -154,22 +150,29 @@ public class AttendanceService implements IAttendanceService {
     }
 
     @Override
-    public AttendanceList getSummary(UUID eventID) {
-        EventAttendanceData data = loadAttendanceData(eventID);
-        int participantCount = data.participantIds().size();
+    public AttendanceList getSummary(UUID eventId) {
+        requireEventOrganizer(eventId);
+        List<UUID> participantIds = attendanceRegistrationClient.findConfirmedParticipantIds(eventId);
+        int participantsCount = participantIds.size();
+        if (participantsCount == 0) {
+            return new AttendanceList(eventId, 0, 0, 0, 0, null);
+        }
+
+        Map<UUID, AttendanceStatus> statuses = findAttendanceStatuses(eventId);
         int presentCount = 0;
         int absentCount = 0;
-        int unmarkedCount = 0;
-        for (UUID participantID : data.participantIds()) {
-            switch (data.statuses().getOrDefault(participantID, AttendanceStatus.NIEOZNACZONA)) {
-                case OBECNY -> presentCount++;
-                case NIEOBECNY -> absentCount++;
-                case NIEOZNACZONA -> unmarkedCount++;
+        for (UUID participantId : participantIds) {
+            AttendanceStatus status = statuses.get(participantId);
+            if (status == AttendanceStatus.OBECNY) {
+                presentCount++;
+            } else if (status == AttendanceStatus.NIEOBECNY) {
+                absentCount++;
             }
         }
-        float percentage = participantCount == 0 ? 0f : (presentCount * 100f) / participantCount;
-        return new AttendanceList(eventID, participantCount, presentCount, absentCount, unmarkedCount, percentage);
 
+        int unmarkedCount = participantsCount - presentCount - absentCount;
+        float attendancePercentage = 100f * presentCount / participantsCount;
+        return new AttendanceList(eventId, participantsCount, presentCount, absentCount, unmarkedCount, attendancePercentage);
     }
 
     @Override
@@ -194,5 +197,10 @@ public class AttendanceService implements IAttendanceService {
                     );
                 }
         ).toList();
+    }
+
+    private Map<UUID, AttendanceStatus> findAttendanceStatuses(UUID eventId) {
+        return attendanceRepository.findByEventId(eventId).stream()
+                .collect(Collectors.toMap(Attendance::getParticipantId, Attendance::getStatus));
     }
 }
