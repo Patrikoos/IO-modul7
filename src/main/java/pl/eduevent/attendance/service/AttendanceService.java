@@ -46,7 +46,7 @@ public class AttendanceService implements IAttendanceService {
     }
 
     private EventAttendanceData loadAttendanceData(UUID eventId) {
-        requireEventOrganizer(eventId);
+        requireEventOwnerRole(eventId);
         List<UUID> participantIds = attendanceRegistrationClient.findConfirmedParticipantIds(eventId);
         if (participantIds.isEmpty()) {
             return new EventAttendanceData(List.of(), Map.of());
@@ -77,7 +77,7 @@ public class AttendanceService implements IAttendanceService {
     @Override
     @Transactional
     public void markAttendance(UUID eventId, UUID participantId, AttendanceStatus status) {
-        UUID organizerId = requireEventOrganizer(eventId);
+        UUID organizerId = requireEventOwnerRole(eventId);
         if (status != AttendanceStatus.OBECNY && status != AttendanceStatus.NIEOBECNY) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wybierz status OBECNY lub NIEOBECNY.");
         }
@@ -92,16 +92,16 @@ public class AttendanceService implements IAttendanceService {
         attendanceRepository.save(attendance);
     }
 
-    private UUID requireEventOrganizer(UUID eventId) {
+    private UUID requireEventOwnerRole(UUID eventId) {
         UUID userId = attendanceUserClient.getCurrentUserId()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Zaloguj się."));
-        if (!attendanceUserClient.isOrganizer()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Wymagana jest rola organizatora.");
+        if (!attendanceUserClient.isOrganizer() && !attendanceUserClient.isAdmin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Wymagana jest rola organizatora lub administratora.");
         }
         EventResponse event = eventModuleApi.findEventById(eventId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Nie znaleziono wydarzenia."));
         if (!userId.equals(event.organizerId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Dostęp ma wyłącznie organizator wydarzenia.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Dostęp ma wyłącznie właściciel wydarzenia.");
         }
         return userId;
     }
@@ -109,7 +109,7 @@ public class AttendanceService implements IAttendanceService {
     @Override
     @Transactional
     public QrCodeView generateQrCode(@NonNull UUID eventID, @NonNull LocalDateTime expiresAt) {
-        requireEventOrganizer(eventID);
+        requireEventOwnerRole(eventID);
         if (!expiresAt.isAfter(LocalDateTime.now(clock))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Czas zakończenia jest przeszły");
         }
@@ -149,7 +149,7 @@ public class AttendanceService implements IAttendanceService {
 
     @Override
     public AttendanceList getSummary(UUID eventId) {
-        requireEventOrganizer(eventId);
+        requireEventOwnerRole(eventId);
         List<UUID> participantIds = attendanceRegistrationClient.findConfirmedParticipantIds(eventId);
         int participantsCount = participantIds.size();
         if (participantsCount == 0) {

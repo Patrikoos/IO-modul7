@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthProvider.jsx';
 import FormField from '../components/FormField.jsx';
 import { useFormState } from '../components/useFormState.js';
 
-export default function LoginPage() {
+export default function LoginPage({ description = '' }) {
   const { signIn, notice } = useAuth();
   // notice.login: podpowiedź po rejestracji lub zmianie hasła
   const form = useFormState({ login: notice?.login ?? '', password: '' });
@@ -38,7 +38,10 @@ export default function LoginPage() {
       )}
       <div className="modal modal-narrow auth-card">
         <div className="modal-header">
-          <h2>Zaloguj się</h2>
+          <div>
+            <h2>Zaloguj się</h2>
+            {description && <p className="subtitle">{description}</p>}
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="modal-body" noValidate>

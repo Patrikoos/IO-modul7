@@ -336,6 +336,20 @@ class AttendanceServiceTest {
         assertThat(summary).isEqualTo(new AttendanceList(EVENT_ID, 0, 0, 0, 0, null));
     }
 
+    @Test
+    @DisplayName("getSummary pozwala administratorowi zarządzać własnym wydarzeniem")
+    void getSummary_adminOwner_isAuthorized() {
+        when(attendanceUserClient.getCurrentUserId()).thenReturn(Optional.of(ORGANIZER_ID));
+        when(attendanceUserClient.isOrganizer()).thenReturn(false);
+        when(attendanceUserClient.isAdmin()).thenReturn(true);
+        when(eventModuleApi.findEventById(EVENT_ID)).thenReturn(Optional.of(sampleEvent(EVENT_ID, ORGANIZER_ID)));
+        when(attendanceRegistrationClient.findConfirmedParticipantIds(EVENT_ID)).thenReturn(List.of());
+
+        AttendanceList summary = attendanceService.getSummary(EVENT_ID);
+
+        assertThat(summary).isEqualTo(new AttendanceList(EVENT_ID, 0, 0, 0, 0, null));
+    }
+
     // -------------------------------------------------------------------------
     // getOwnHistory
     // -------------------------------------------------------------------------

@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { createAttendanceApi } from '../api/attendanceApi.js';
 import { createEventsApi } from '../api/eventsApi.js';
 import { useAuth } from '../auth/AuthProvider.jsx';
+import Modal from '../components/Modal.jsx';
 
 const STATUS_LABELS = {
   OBECNY: 'Obecny',
@@ -38,7 +39,7 @@ function clearConfirmationTokenFromUrl() {
 
 export default function AttendancePage({ confirmationToken = '' }) {
   const { withSession, profile } = useAuth();
-  const isOrganizer = profile?.role === 'ORGANIZER';
+  const canManageAttendance = profile?.role === 'ORGANIZER' || profile?.role === 'ADMIN';
   const attendanceApi = useMemo(() => createAttendanceApi(undefined, undefined, withSession), [withSession]);
   const eventsApi = useMemo(() => createEventsApi(undefined, undefined, undefined, withSession), [withSession]);
 
@@ -48,7 +49,7 @@ export default function AttendancePage({ confirmationToken = '' }) {
   const [attendance, setAttendance] = useState([]);
   const [summary, setSummary] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(true);
-  const [eventsLoading, setEventsLoading] = useState(isOrganizer);
+  const [eventsLoading, setEventsLoading] = useState(canManageAttendance);
   const [listLoading, setListLoading] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -59,6 +60,7 @@ export default function AttendancePage({ confirmationToken = '' }) {
   const [expiresAt, setExpiresAt] = useState(() => localDateTimeValue(new Date(Date.now() + 30 * 60 * 1000)));
   const [generatingQr, setGeneratingQr] = useState(false);
   const [qrCodes, setQrCodes] = useState([]);
+  const [enlargedQr, setEnlargedQr] = useState(null);
 
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
@@ -75,7 +77,7 @@ export default function AttendancePage({ confirmationToken = '' }) {
   useEffect(() => { loadHistory(); }, [loadHistory]);
 
   useEffect(() => {
-    if (!isOrganizer) {
+    if (!canManageAttendance) {
       setEventsLoading(false);
       return;
     }
@@ -92,10 +94,10 @@ export default function AttendancePage({ confirmationToken = '' }) {
       .catch((err) => { if (active) setError(err.message || 'Nie udało się pobrać wydarzeń.'); })
       .finally(() => { if (active) setEventsLoading(false); });
     return () => { active = false; };
-  }, [eventsApi, isOrganizer]);
+  }, [eventsApi, canManageAttendance]);
 
   const loadEventAttendance = useCallback(async () => {
-    if (!selectedEventId || !isOrganizer) {
+    if (!selectedEventId || !canManageAttendance) {
       setAttendance([]);
       setSummary(null);
       return;
@@ -114,7 +116,7 @@ export default function AttendancePage({ confirmationToken = '' }) {
     } finally {
       setListLoading(false);
     }
-  }, [attendanceApi, selectedEventId, isOrganizer]);
+  }, [attendanceApi, selectedEventId, canManageAttendance]);
 
   useEffect(() => { loadEventAttendance(); }, [loadEventAttendance]);
 
@@ -200,7 +202,7 @@ export default function AttendancePage({ confirmationToken = '' }) {
         ) : (
           <button type="button" className="btn btn-sm btn-secondary" onClick={() => {
             loadHistory();
-            if (isOrganizer) loadEventAttendance();
+            if (canManageAttendance) loadEventAttendance();
           }}>Odśwież</button>
         )}
       </div>}
@@ -227,7 +229,7 @@ export default function AttendancePage({ confirmationToken = '' }) {
         )}
       </section>
 
-      {isOrganizer && <section className="attendance-panel" aria-labelledby="manage-attendance-heading">
+      {canManageAttendance && <section className="attendance-panel" aria-labelledby="manage-attendance-heading">
         <div className="attendance-section-heading">
           <div>
             <h2 id="manage-attendance-heading">Zarządzaj frekwencją</h2>
@@ -254,13 +256,22 @@ export default function AttendancePage({ confirmationToken = '' }) {
             <span>{formatDate(`${selectedEvent.date || ''}T${selectedEvent.time || '00:00'}`)}</span>
           </div>}
 
-          {summary && <div className="stats-grid attendance-stats">
-            <div className="stat-card"><span className="stat-label">Uczestnicy</span><strong className="stat-value">{summary.participantsCount}</strong></div>
-            <div className="stat-card"><span className="stat-label">Obecni</span><strong className="stat-value stat-published">{summary.presentCount}</strong></div>
-            <div className="stat-card"><span className="stat-label">Nieobecni</span><strong className="stat-value stat-archived">{summary.absentCount}</strong></div>
-            <div className="stat-card"><span className="stat-label">Nieoznaczeni</span><strong className="stat-value">{summary.unmarkedCount}</strong></div>
-            <div className="stat-card"><span className="stat-label">Frekwencja</span><strong className="stat-value">{summary.attendancePercentage == null ? '—' : `${Number(summary.attendancePercentage).toLocaleString('pl-PL', { maximumFractionDigits: 1 })}%`}</strong></div>
+          {summary?.participantsCount === 0 && <div className="empty-state attendance-empty">
+            Brak danych o uczestnikach zapisanych na to wydarzenie.
           </div>}
+
+          {summary && summary.participantsCount > 0 && <>
+            <div className="stats-grid attendance-stats">
+              <div className="stat-card"><span className="stat-label">Uczestnicy</span><strong className="stat-value">{summary.participantsCount}</strong></div>
+              <div className="stat-card"><span className="stat-label">Obecni</span><strong className="stat-value stat-published">{summary.presentCount}</strong></div>
+              <div className="stat-card"><span className="stat-label">Nieobecni</span><strong className="stat-value stat-archived">{summary.absentCount}</strong></div>
+              <div className="stat-card"><span className="stat-label">Nieoznaczeni</span><strong className="stat-value">{summary.unmarkedCount}</strong></div>
+              <div className="stat-card"><span className="stat-label">Frekwencja</span><strong className="stat-value">{summary.attendancePercentage == null ? '—' : `${Number(summary.attendancePercentage).toLocaleString('pl-PL', { maximumFractionDigits: 1 })}%`}</strong></div>
+            </div>
+            {summary.unmarkedCount > 0 && <p className="attendance-muted" role="status">
+              Wynik jest niekompletny: część uczestników nie ma jeszcze oznaczonej obecności.
+            </p>}
+          </>}
 
           <form className="attendance-qr-form" onSubmit={generateQr}>
             <label className="form-group" htmlFor="qr-expires-at">
@@ -273,10 +284,14 @@ export default function AttendancePage({ confirmationToken = '' }) {
           </form>
 
           {qrCodes.filter((qr) => qr.eventID === selectedEventId).map((qr) => <div className="attendance-qr-result" key={`${qr.eventID}-${qr.qrContent}`}>
-            <QRCodeSVG value={buildConfirmationUrl(qr.qrContent)} size={320} level="M" title="Link QR do automatycznego potwierdzenia obecności" />
+            <button type="button" className="attendance-qr-trigger" onClick={() => setEnlargedQr(qr)}
+              aria-label={`Powiększ kod QR dla wydarzenia ${selectedEvent?.title || ''}`} aria-haspopup="dialog">
+              <QRCodeSVG value={buildConfirmationUrl(qr.qrContent)} size={320} level="M" title="Link QR do automatycznego potwierdzenia obecności" />
+            </button>
             <div className="attendance-qr-info">
               <h3>Kod QR do potwierdzenia obecności</h3>
               <p className="attendance-muted">Ważny do {formatDate(qr.expiresAt)}. Po zeskanowaniu link otworzy EduEvent i automatycznie wyśle potwierdzenie. Jeśli uczestnik nie jest zalogowany, najpierw zobaczy logowanie.</p>
+              <p className="attendance-muted">Kliknij kod QR, aby wyświetlić go powiększonego na środku ekranu.</p>
             </div>
           </div>)}
 
@@ -299,6 +314,16 @@ export default function AttendancePage({ confirmationToken = '' }) {
           </div>
         </>}
       </section>}
+
+      {enlargedQr && <Modal title="Kod QR do potwierdzenia obecności" onClose={() => setEnlargedQr(null)}>
+        <div className="attendance-qr-preview">
+          <QRCodeSVG value={buildConfirmationUrl(enlargedQr.qrContent)} size={520} level="M"
+            title="Powiększony kod QR do potwierdzenia obecności" />
+          <p className="attendance-muted">
+            {selectedEvent?.title ? `${selectedEvent.title} · ` : ''}Ważny do {formatDate(enlargedQr.expiresAt)}
+          </p>
+        </div>
+      </Modal>}
     </section>
   );
 }

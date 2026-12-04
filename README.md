@@ -61,7 +61,7 @@ Opcjonalna zmienna `SESSION_TTL` ustala czas ważności nowej sesji. Domyślna w
 | `#/admin` | Lista kont i zmiana ról przez `ADMIN`. Dodatkowe operacje kont są dostępne przez API. |
 | `#/catalog` | Katalog opublikowanych wydarzeń dla każdej roli |
 | `#/events` | Zarządzanie własnymi wydarzeniami przez `ORGANIZER` lub `ADMIN`. Dla `PARTICIPANT` otwiera katalog. |
-| `#/attendance` | Własna historia dla zalogowanego użytkownika; organizator dodatkowo zarządza frekwencją swoich wydarzeń. Zeskanowanie kodu QR otwiera stronę aplikacji, która automatycznie potwierdza obecność. |
+| `#/attendance` | Własna historia dla zalogowanego użytkownika; organizator lub administrator zarządza frekwencją wydarzeń, których jest właścicielem. Zeskanowanie kodu QR otwiera stronę aplikacji, która automatycznie potwierdza obecność. |
 
 Pierwszą rolę `ADMIN` nadaje operator bazy. Administrator może następnie nadać rolę `ORGANIZER` z panelu kont. [Instrukcja nadania pierwszej roli ADMIN](frontend/README.md#pierwszy-administrator)
 
