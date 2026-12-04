@@ -1,0 +1,304 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
+import { createAttendanceApi } from '../api/attendanceApi.js';
+import { createEventsApi } from '../api/eventsApi.js';
+import { useAuth } from '../auth/AuthProvider.jsx';
+
+const STATUS_LABELS = {
+  OBECNY: 'Obecny',
+  NIEOBECNY: 'Nieobecny',
+  NIEOZNACZONA: 'Nieoznaczona'
+};
+
+function localDateTimeValue(date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+function formatDate(value) {
+  if (!value) return 'Brak daty';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Brak daty'
+    : new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+function buildConfirmationUrl(token) {
+  const configuredBase = import.meta.env?.VITE_PUBLIC_APP_URL;
+  const appBase = configuredBase || `${window.location.origin}${window.location.pathname}`;
+  return `${appBase.replace(/\/+$/, '')}/#/attendance?token=${encodeURIComponent(token)}`;
+}
+
+function clearConfirmationTokenFromUrl() {
+  const hashPath = window.location.hash.split('?')[0];
+  const cleanUrl = `${window.location.pathname}${window.location.search}${hashPath}`;
+  window.history.replaceState(window.history.state, '', cleanUrl);
+  window.dispatchEvent(new Event('hashchange'));
+}
+
+export default function AttendancePage({ confirmationToken = '' }) {
+  const { withSession, profile } = useAuth();
+  const isOrganizer = profile?.role === 'ORGANIZER';
+  const attendanceApi = useMemo(() => createAttendanceApi(undefined, undefined, withSession), [withSession]);
+  const eventsApi = useMemo(() => createEventsApi(undefined, undefined, undefined, withSession), [withSession]);
+
+  const [history, setHistory] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [selectedEventId, setSelectedEventId] = useState('');
+  const [attendance, setAttendance] = useState([]);
+  const [summary, setSummary] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [eventsLoading, setEventsLoading] = useState(isOrganizer);
+  const [listLoading, setListLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [feedback, setFeedback] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [confirmationRetry, setConfirmationRetry] = useState(0);
+  const lastConfirmationAttempt = useRef('');
+  const [savingParticipant, setSavingParticipant] = useState('');
+  const [expiresAt, setExpiresAt] = useState(() => localDateTimeValue(new Date(Date.now() + 30 * 60 * 1000)));
+  const [generatingQr, setGeneratingQr] = useState(false);
+  const [qrCodes, setQrCodes] = useState([]);
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    setError('');
+    try {
+      setHistory(await attendanceApi.getOwnHistory() || []);
+    } catch (err) {
+      setError(err.message || 'Nie udało się pobrać historii obecności.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [attendanceApi]);
+
+  useEffect(() => { loadHistory(); }, [loadHistory]);
+
+  useEffect(() => {
+    if (!isOrganizer) {
+      setEventsLoading(false);
+      return;
+    }
+    let active = true;
+    setEventsLoading(true);
+    eventsApi.getMyEvents()
+      .then((data) => {
+        if (!active) return;
+        const ownEvents = data || [];
+        setEvents(ownEvents);
+        setSelectedEventId((current) => current && ownEvents.some((event) => event.id === current)
+          ? current : ownEvents[0]?.id || '');
+      })
+      .catch((err) => { if (active) setError(err.message || 'Nie udało się pobrać wydarzeń.'); })
+      .finally(() => { if (active) setEventsLoading(false); });
+    return () => { active = false; };
+  }, [eventsApi, isOrganizer]);
+
+  const loadEventAttendance = useCallback(async () => {
+    if (!selectedEventId || !isOrganizer) {
+      setAttendance([]);
+      setSummary(null);
+      return;
+    }
+    setListLoading(true);
+    setError('');
+    try {
+      const [list, totals] = await Promise.all([
+        attendanceApi.getAttendanceList(selectedEventId),
+        attendanceApi.getSummary(selectedEventId)
+      ]);
+      setAttendance(list || []);
+      setSummary(totals);
+    } catch (err) {
+      setError(err.message || 'Nie udało się pobrać danych frekwencji.');
+    } finally {
+      setListLoading(false);
+    }
+  }, [attendanceApi, selectedEventId, isOrganizer]);
+
+  useEffect(() => { loadEventAttendance(); }, [loadEventAttendance]);
+
+  useEffect(() => {
+    if (!confirmationToken) {
+      lastConfirmationAttempt.current = '';
+      return;
+    }
+    const attemptKey = `${confirmationToken}:${confirmationRetry}`;
+    if (lastConfirmationAttempt.current === attemptKey) return;
+
+    lastConfirmationAttempt.current = attemptKey;
+    setConfirming(true);
+    setError('');
+    setFeedback('');
+    attendanceApi.confirmAttendance(confirmationToken)
+      .then(async () => {
+        clearConfirmationTokenFromUrl();
+        setFeedback('Obecność została potwierdzona.');
+        await loadHistory();
+      })
+      .catch((err) => {
+        // Zachowaj link po 401: zalogowanie w tej karcie uruchomi potwierdzenie ponownie.
+        if (err.status !== 401 && err.status !== 0 && err.status < 500) {
+          clearConfirmationTokenFromUrl();
+        }
+        setError(err.message || 'Nie udało się potwierdzić obecności.');
+      })
+      .finally(() => setConfirming(false));
+  }, [attendanceApi, confirmationRetry, confirmationToken, loadHistory]);
+
+  const selectedEvent = events.find((event) => event.id === selectedEventId);
+  const sortedHistory = useMemo(() => [...history].sort((a, b) =>
+    (b.eventDate || '').localeCompare(a.eventDate || '')), [history]);
+
+  const markParticipant = async (participantId, status) => {
+    setSavingParticipant(participantId);
+    setError('');
+    try {
+      await attendanceApi.markAttendance(selectedEventId, participantId, status);
+      setFeedback(`Zapisano status: ${STATUS_LABELS[status].toLowerCase()}.`);
+      await loadEventAttendance();
+    } catch (err) {
+      setError(err.message || 'Nie udało się zapisać obecności.');
+    } finally {
+      setSavingParticipant('');
+    }
+  };
+
+  const generateQr = async (event) => {
+    event.preventDefault();
+    if (!expiresAt) return;
+    setGeneratingQr(true);
+    setError('');
+    setFeedback('');
+    try {
+      const qr = await attendanceApi.generateQrCode(selectedEventId, `${expiresAt}:00`);
+      setQrCodes((current) => [...current, qr]);
+      setFeedback('Wygenerowano kod QR. Po zeskanowaniu otworzy się strona, która automatycznie potwierdzi obecność.');
+    } catch (err) {
+      setError(err.message || 'Nie udało się wygenerować kodu QR.');
+    } finally {
+      setGeneratingQr(false);
+    }
+  };
+
+  return (
+    <section className="attendance-page">
+      <div className="toolbar attendance-heading">
+        <div>
+          <h1>Obecność i frekwencja</h1>
+          <p className="subtitle">Potwierdzaj udział i sprawdzaj historię obecności na wydarzeniach.</p>
+        </div>
+      </div>
+
+      {feedback && <div className="alert alert-success" role="status">{feedback}</div>}
+      {confirming && <p className="attendance-muted" role="status">Potwierdzanie obecności ze zeskanowanego kodu...</p>}
+      {error && <div className="alert alert-error alert-row" role="alert">
+        <span>{error}</span>
+        {confirmationToken ? (
+          <button type="button" className="btn btn-sm btn-secondary" disabled={confirming}
+            onClick={() => setConfirmationRetry((count) => count + 1)}>Ponów potwierdzenie</button>
+        ) : (
+          <button type="button" className="btn btn-sm btn-secondary" onClick={() => {
+            loadHistory();
+            if (isOrganizer) loadEventAttendance();
+          }}>Odśwież</button>
+        )}
+      </div>}
+
+      <section className="attendance-panel" aria-labelledby="attendance-history-heading">
+        <div className="attendance-section-heading">
+          <div>
+            <h2 id="attendance-history-heading">Moja historia obecności</h2>
+            <p className="attendance-muted">Lista wydarzeń, na których zapisano Twój status.</p>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={loadHistory} disabled={historyLoading}>
+            {historyLoading ? 'Odświeżanie...' : 'Odśwież historię'}
+          </button>
+        </div>
+        {historyLoading ? <p className="attendance-muted">Pobieranie historii...</p> : sortedHistory.length === 0 ? (
+          <div className="empty-state attendance-empty">Brak zapisanych wpisów obecności.</div>
+        ) : (
+          <div className="attendance-history-list">
+            {sortedHistory.map((entry) => <article className="attendance-history-item" key={`${entry.eventID}-${entry.status}`}>
+              <div><h3>{entry.eventTitle || 'Nieznane wydarzenie'}</h3><span className="attendance-muted">{formatDate(entry.eventDate)}</span></div>
+              <span className={`attendance-status attendance-status-${entry.status?.toLowerCase()}`}>{STATUS_LABELS[entry.status] || entry.status}</span>
+            </article>)}
+          </div>
+        )}
+      </section>
+
+      {isOrganizer && <section className="attendance-panel" aria-labelledby="manage-attendance-heading">
+        <div className="attendance-section-heading">
+          <div>
+            <h2 id="manage-attendance-heading">Zarządzaj frekwencją</h2>
+            <p className="attendance-muted">Lista obejmuje uczestników z potwierdzonym zapisem na wydarzenie.</p>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={loadEventAttendance}
+            disabled={listLoading || !selectedEventId}>{listLoading ? 'Odświeżanie...' : 'Odśwież listę'}</button>
+        </div>
+
+        {eventsLoading ? <p className="attendance-muted">Pobieranie wydarzeń...</p> : events.length === 0 ? (
+          <div className="empty-state attendance-empty">Nie masz wydarzeń, dla których można zarządzać obecnością.</div>
+        ) : <>
+          <label className="form-group attendance-event-select" htmlFor="attendance-event">
+            Wydarzenie
+            <select id="attendance-event" value={selectedEventId} onChange={(event) => {
+              setSelectedEventId(event.target.value);
+            }}>
+              {events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}
+            </select>
+          </label>
+
+          {selectedEvent && <div className="attendance-event-meta">
+            <strong>{selectedEvent.title}</strong>
+            <span>{formatDate(`${selectedEvent.date || ''}T${selectedEvent.time || '00:00'}`)}</span>
+          </div>}
+
+          {summary && <div className="stats-grid attendance-stats">
+            <div className="stat-card"><span className="stat-label">Uczestnicy</span><strong className="stat-value">{summary.participantsCount}</strong></div>
+            <div className="stat-card"><span className="stat-label">Obecni</span><strong className="stat-value stat-published">{summary.presentCount}</strong></div>
+            <div className="stat-card"><span className="stat-label">Nieobecni</span><strong className="stat-value stat-archived">{summary.absentCount}</strong></div>
+            <div className="stat-card"><span className="stat-label">Nieoznaczeni</span><strong className="stat-value">{summary.unmarkedCount}</strong></div>
+            <div className="stat-card"><span className="stat-label">Frekwencja</span><strong className="stat-value">{summary.attendancePercentage == null ? '—' : `${Number(summary.attendancePercentage).toLocaleString('pl-PL', { maximumFractionDigits: 1 })}%`}</strong></div>
+          </div>}
+
+          <form className="attendance-qr-form" onSubmit={generateQr}>
+            <label className="form-group" htmlFor="qr-expires-at">
+              Kod QR ważny do
+              <input id="qr-expires-at" type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} required />
+            </label>
+            <button type="submit" className="btn btn-primary" disabled={generatingQr || !selectedEventId}>
+              {generatingQr ? 'Generowanie...' : 'Wygeneruj kod QR'}
+            </button>
+          </form>
+
+          {qrCodes.filter((qr) => qr.eventID === selectedEventId).map((qr) => <div className="attendance-qr-result" key={`${qr.eventID}-${qr.qrContent}`}>
+            <QRCodeSVG value={buildConfirmationUrl(qr.qrContent)} size={320} level="M" title="Link QR do automatycznego potwierdzenia obecności" />
+            <div className="attendance-qr-info">
+              <h3>Kod QR do potwierdzenia obecności</h3>
+              <p className="attendance-muted">Ważny do {formatDate(qr.expiresAt)}. Po zeskanowaniu link otworzy EduEvent i automatycznie wyśle potwierdzenie. Jeśli uczestnik nie jest zalogowany, najpierw zobaczy logowanie.</p>
+            </div>
+          </div>)}
+
+          <div className="attendance-table-wrap">
+            {listLoading ? <p className="attendance-muted">Pobieranie listy obecności...</p> : attendance.length === 0 ? (
+              <div className="empty-state attendance-empty">Brak uczestników z potwierdzonym zapisem na to wydarzenie.</div>
+            ) : <table className="attendance-table">
+              <thead><tr><th scope="col">Uczestnik</th><th scope="col">Status</th><th scope="col">Zmień status</th></tr></thead>
+              <tbody>{attendance.map((participant) => <tr key={participant.participantId}>
+                <td>{participant.displayName}</td>
+                <td><span className={`attendance-status attendance-status-${participant.status?.toLowerCase()}`}>{STATUS_LABELS[participant.status] || participant.status}</span></td>
+                <td><div className="action-group">
+                  <button type="button" className="btn btn-success btn-sm" disabled={savingParticipant === participant.participantId || participant.status === 'OBECNY'}
+                    onClick={() => markParticipant(participant.participantId, 'OBECNY')}>Obecny</button>
+                  <button type="button" className="btn btn-warning btn-sm" disabled={savingParticipant === participant.participantId || participant.status === 'NIEOBECNY'}
+                    onClick={() => markParticipant(participant.participantId, 'NIEOBECNY')}>Nieobecny</button>
+                </div></td>
+              </tr>)}</tbody>
+            </table>}
+          </div>
+        </>}
+      </section>}
+    </section>
+  );
+}
