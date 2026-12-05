@@ -28,11 +28,28 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-eduevent}
       POSTGRES_USER: ${POSTGRES_USER:-eduevent}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      # Moduł 7: wysyłka powiadomień e-mail. Pusty MAIL_HOST = maile tylko w logu.
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-EduEvent <noreply@eduevent.local>}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
+      APP_URL: ${APP_URL:-http://localhost:5173}
     ports:
       - "127.0.0.1:${SERVER_PORT:-8080}:8080"
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Moduł 7: testowa skrzynka pocztowa. Wysłane maile: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["mail"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
 
   pgadmin:
     image: dpage/pgadmin4:latest

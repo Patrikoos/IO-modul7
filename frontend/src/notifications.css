@@ -1,0 +1,40 @@
+/* Moduł 7: Powiadomienia */
+.notifications-filter {
+  margin: 16px 0;
+}
+
+.notifications-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notification-unread {
+  border-left: 4px solid var(--primary);
+}
+
+.notification-message {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.notification-badge-cancelled {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.tab-count {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
