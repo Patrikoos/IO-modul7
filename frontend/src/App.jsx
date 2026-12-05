@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { createNotificationsApi } from './api/notificationsApi.js';
+import React, { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthProvider.jsx';
 import { navigate, useHashRoute } from './auth/navigation.js';
 import RoleBadge from './components/RoleBadge.jsx';
@@ -7,7 +6,6 @@ import AdminPage from './pages/AdminPage.jsx';
 import AttendancePage from './pages/AttendancePage.jsx';
 import EventsPage from './pages/EventsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
-import NotificationsPage from './pages/NotificationsPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 
@@ -28,10 +26,6 @@ function Shell() {
   const attendanceToken = new URLSearchParams(routeQuery).get('token') || '';
   const [logoutError, setLogoutError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
-  const [unreadNotifications, setUnreadNotifications] = useState(0);
-  const { withSession } = auth;
-  const notificationsApi = useMemo(() => createNotificationsApi(undefined, undefined, withSession), [withSession]);
-  const handleUnreadCountChange = useCallback((count) => setUnreadNotifications(count), []);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -60,7 +54,7 @@ function Shell() {
   const isAdmin = auth.profile?.role === 'ADMIN';
   const canManageEvents = isAdmin || auth.profile?.role === 'ORGANIZER';
   const isCatalog = route === 'catalog' || (route === 'events' && !canManageEvents);
-  const isProfile = !isCatalog && !['admin', 'events', 'attendance', 'notifications'].includes(route);
+  const isProfile = !isCatalog && !['admin', 'events', 'attendance'].includes(route);
 
   // Po zalogowaniu ekrany gościa nie mają sensu: adres przechodzi na profil.
   const onGuestRoute = ['', 'login', 'register'].includes(route);
@@ -76,17 +70,6 @@ function Shell() {
     }
   }, [status, route, refreshProfile]);
 
-  // Licznik nieprzeczytanych powiadomień (Moduł 7) odświeżany przy zmianie widoku.
-  useEffect(() => {
-    if (status !== 'authenticated') {
-      setUnreadNotifications(0);
-      return;
-    }
-    notificationsApi.getUnreadCount()
-      .then((data) => setUnreadNotifications(data?.count ?? 0))
-      .catch(() => {});
-  }, [status, route, notificationsApi]);
-
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -99,7 +82,7 @@ function Shell() {
             </div>
           </div>
 
-          {auth.status === 'anonymous' && !['login', 'register', 'attendance', 'notifications'].includes(route) && (
+          {auth.status === 'anonymous' && !['login', 'register', 'attendance'].includes(route) && (
             <a className="btn btn-secondary" href="#/login">Zaloguj się / Zarejestruj się</a>
           )}
           {auth.status === 'authenticated' && (
@@ -155,8 +138,6 @@ function Shell() {
             <LoginPage description={attendanceToken
               ? 'Zaloguj się, aby potwierdzić obecność zeskanowanym kodem. Potwierdzenie wyśle się automatycznie po zalogowaniu.'
               : 'Zaloguj się, aby zobaczyć swoją historię obecności.'} />
-          ) : route === 'notifications' ? (
-            <LoginPage description="Zaloguj się, aby zobaczyć swoje powiadomienia." />
           ) : (
             <EventsPage publicCatalog />
           ))}
@@ -200,18 +181,6 @@ function Shell() {
                 >
                   Obecność
                 </a>
-                <a
-                  href="#/notifications"
-                  className={`tab ${route === 'notifications' ? 'tab-active' : ''}`}
-                  aria-current={route === 'notifications' ? 'page' : undefined}
-                >
-                  Powiadomienia
-                  {unreadNotifications > 0 && (
-                    <span className="tab-count" aria-label={`${unreadNotifications} nieprzeczytanych`}>
-                      {unreadNotifications}
-                    </span>
-                  )}
-                </a>
                 {canManageEvents && (
                   <a
                     href="#/events"
@@ -237,8 +206,6 @@ function Shell() {
               <EventsPage key="catalog" publicCatalog />
             ) : route === 'attendance' ? (
               <AttendancePage confirmationToken={attendanceToken} />
-            ) : route === 'notifications' ? (
-              <NotificationsPage onUnreadCountChange={handleUnreadCountChange} />
             ) : route === 'events' ? (
               <EventsPage key="manage" />
             ) : route === 'admin' ? (
