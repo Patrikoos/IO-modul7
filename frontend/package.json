@@ -10,9 +10,11 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@fullcalendar/react": "^7.1.5",
     "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

@@ -1,0 +1,256 @@
+/* Kontener widoku FullCalendar dopasowany do kart z styles.css */
+.calendar-surface {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px;
+
+    --fc-border-color: var(--border);
+    --fc-page-bg-color: var(--surface);
+    --fc-neutral-bg-color: var(--bg);
+    --fc-list-event-hover-bg-color: var(--bg);
+    --fc-today-bg-color: #eff6ff;
+    --fc-button-bg-color: var(--primary);
+    --fc-button-border-color: var(--primary);
+    --fc-button-text-color: #ffffff;
+    --fc-button-hover-bg-color: var(--primary-hover);
+    --fc-button-hover-border-color: var(--primary-hover);
+    --fc-button-active-bg-color: var(--primary-hover);
+    --fc-button-active-border-color: var(--primary-hover);
+}
+
+.calendar-surface .fc .fc-toolbar-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.calendar-surface .fc .fc-button {
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    transition: all 0.15s ease;
+}
+
+.calendar-surface .fc .fc-button:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.calendar-surface .fc .fc-col-header-cell-cushion {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 8px 4px;
+}
+
+.calendar-surface .fc .fc-daygrid-day-number {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 6px 8px;
+}
+
+/* Kafelki wydarzeń w kalendarzu — nadpisanie domyślnego tła motywu classic v7 */
+.calendar-surface .fc .fc-event.fc-eduevent-item,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item {
+    --fc-event-bg-color: var(--surface);
+    --fc-event-border-color: var(--border);
+    --fc-event-text-color: var(--text);
+
+    background-color: var(--fc-event-bg-color);
+    border: 1px solid var(--fc-event-border-color);
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    color: var(--fc-event-text-color);
+    padding: 4px 7px;
+    margin-bottom: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: filter 0.15s ease, border-color 0.15s ease;
+}
+
+.calendar-surface .fc .fc-event.fc-eduevent-item .fc-event-main {
+    color: var(--text);
+    padding: 0;
+}
+
+.calendar-surface .fc .fc-event.fc-eduevent-item.fc-event-registered,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item.fc-event-registered {
+    --fc-event-bg-color: var(--success-bg);
+    --fc-event-border-color: #86efac;
+    background-color: var(--success-bg);
+    border-color: #86efac;
+    border-left: 4px solid var(--success);
+}
+
+.calendar-surface .fc .fc-event.fc-eduevent-item.fc-event-organizer,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item.fc-event-organizer {
+    --fc-event-bg-color: #eff6ff;
+    --fc-event-border-color: #bfdbfe;
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+    border-left: 4px solid var(--primary);
+}
+
+.calendar-surface .fc .fc-event.fc-eduevent-item.fc-event-conflict-time,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item.fc-event-conflict-time {
+    --fc-event-bg-color: var(--warning-bg);
+    --fc-event-border-color: #fcd34d;
+    background-color: var(--warning-bg);
+    border-color: #fcd34d;
+    border-left: 4px solid var(--warning);
+}
+
+.calendar-surface .fc .fc-event.fc-eduevent-item.fc-event-conflict-place,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item.fc-event-conflict-place {
+    --fc-event-bg-color: var(--danger-bg);
+    --fc-event-border-color: #fca5a5;
+    background-color: var(--danger-bg);
+    border-color: #fca5a5;
+    border-left: 4px solid var(--danger);
+}
+
+.calendar-surface .fc .fc-event.fc-eduevent-item:hover {
+    filter: brightness(0.97);
+}
+
+.calendar-surface .fc .fc-event.fc-eduevent-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.fc-eduevent-content {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow: hidden;
+    color: var(--text);
+}
+
+.fc-eduevent-title {
+    font-size: 0.82rem;
+    line-height: 1.3;
+    color: var(--text);
+    white-space: normal;
+    word-break: break-word;
+}
+
+.fc-eduevent-time {
+    color: var(--text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.fc-eduevent-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 1px;
+}
+
+/* Etykiety tekstowe statusów i konfliktów */
+.cal-pill {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.3;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.cal-pill-org {
+    color: var(--primary);
+    border-color: #bfdbfe;
+    background: var(--surface);
+}
+
+.cal-pill-reg {
+    color: var(--success);
+    border-color: #86efac;
+    background: var(--surface);
+}
+
+.cal-pill-warn {
+    color: var(--warning);
+    border-color: #fcd34d;
+    background: var(--surface);
+}
+
+.cal-pill-danger {
+    color: var(--danger);
+    border-color: #fca5a5;
+    background: var(--surface);
+}
+
+/* Rozszerzenia dla widoku harmonogramu (uzupełniające .stat-card i .event-card) */
+.stat-warning {
+    color: var(--warning);
+}
+
+.stat-danger {
+    color: var(--danger);
+}
+
+.schedule-days {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.schedule-day-heading {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    text-transform: capitalize;
+}
+
+.schedule-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.schedule-card-conflict-time {
+    border-color: #fcd34d;
+    border-left: 4px solid var(--warning);
+}
+
+.schedule-card-conflict-place {
+    border-color: #fca5a5;
+    border-left: 4px solid var(--danger);
+}
+
+@media (max-width: 640px) {
+    .calendar-surface {
+        padding: 12px;
+    }
+
+    .calendar-surface .fc .fc-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .calendar-surface .fc .fc-toolbar-chunk {
+        display: flex;
+        justify-content: center;
+    }
+}
