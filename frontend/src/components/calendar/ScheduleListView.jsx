@@ -74,7 +74,7 @@ export function ScheduleListView({ pozycje = [], onSelectPozycja }) {
                             return (
                                 <article key={wydarzenie.id} className={cardClasses.join(' ')}>
                                     <div className="schedule-card-badges">
-                    <span className={getStatusBadgeClass(wydarzenie.status)}>
+                    <span className={`badge ${getStatusBadgeClass(wydarzenie.status)}`}>
                       {getStatusLabel(wydarzenie.status)}
                     </span>
                                         {czyOrganizator && <span className="category-tag">Organizator</span>}

@@ -87,19 +87,19 @@ export function SchedulePage({ user, onUnauthorized, onForbidden }) {
         <main className="container main-content">
             <section className="stats-grid" aria-label="Podsumowanie harmonogramu">
                 <div className="stat-card">
-                    <div className="detail-label">Wydarzenia w zakresie</div>
+                    <div className="stat-label">Wydarzenia w zakresie</div>
                     <div className="stat-value">{pozycje.length}</div>
                 </div>
 
                 <div className="stat-card">
-                    <div className="detail-label">Wykryte kolizje czasowe</div>
-                    <div className="stat-value stat-value-warning">{liczbaKonfliktow}</div>
+                    <div className="stat-label">Wykryte kolizje czasowe</div>
+                    <div className="stat-value stat-value stat-warning">{liczbaKonfliktow}</div>
                 </div>
 
                 {canSeePlaceConflicts && (
                     <div className="stat-card">
-                        <div className="detail-label">Wydarzenia z konfliktem miejsca</div>
-                        <div className="stat-value stat-value-danger">{liczbaKonfliktowMiejsca}</div>
+                        <div className="stat-label">Wydarzenia z konfliktem miejsca</div>
+                        <div className="stat-value stat-value stat-danger">{liczbaKonfliktowMiejsca}</div>
                     </div>
                 )}
             </section>
