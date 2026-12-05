@@ -25,7 +25,7 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Value("${eduevent.cors.allowed-origins:http://localhost:3000,http://localhost:5173}")
+    @Value("${eduevent.cors.allowed-origins:http://localhost:3000,http://localhost:5173,http://localhost:5174}")
     private List<String> allowedOrigins;
 
     @Bean
