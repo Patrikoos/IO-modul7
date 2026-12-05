@@ -1,0 +1,228 @@
+/* Kontener widoku FullCalendar dopasowany do kart z styles.css */
+.calendar-surface {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px;
+
+    --fc-border-color: var(--border);
+    --fc-page-bg-color: var(--surface);
+    --fc-neutral-bg-color: var(--bg);
+    --fc-list-event-hover-bg-color: var(--bg);
+    --fc-today-bg-color: #eff6ff;
+    --fc-button-bg-color: var(--primary);
+    --fc-button-border-color: var(--primary);
+    --fc-button-text-color: #ffffff;
+    --fc-button-hover-bg-color: var(--primary-hover);
+    --fc-button-hover-border-color: var(--primary-hover);
+    --fc-button-active-bg-color: var(--primary-hover);
+    --fc-button-active-border-color: var(--primary-hover);
+}
+
+/* Nagłówek i przyciski FullCalendar spójne z .btn w styles.css */
+.calendar-surface .fc .fc-toolbar-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.calendar-surface .fc .fc-button {
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    transition: all 0.15s ease;
+}
+
+.calendar-surface .fc .fc-button:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.calendar-surface .fc .fc-col-header-cell-cushion {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 8px 4px;
+}
+
+.calendar-surface .fc .fc-daygrid-day-number {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 6px 8px;
+}
+
+/* Kafelki wydarzeń w siatce kalendarza */
+.fc-eduevent-item {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--primary);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 3px 6px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.fc-eduevent-item:hover {
+    border-color: var(--primary);
+}
+
+.fc-eduevent-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.fc-event-registered {
+    background-color: var(--success-bg);
+    border-color: #86efac;
+    border-left: 3px solid var(--success);
+    color: var(--text);
+}
+
+.fc-event-organizer {
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+    border-left: 3px solid var(--primary);
+    color: var(--text);
+}
+
+.fc-event-conflict-time {
+    background-color: var(--warning-bg);
+    border-color: #fcd34d;
+    border-left: 3px solid var(--warning);
+    color: var(--text);
+}
+
+.fc-event-conflict-place {
+    background-color: var(--danger-bg);
+    border-color: #fca5a5;
+    border-left: 3px solid var(--danger);
+    color: var(--text);
+}
+
+.fc-eduevent-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+}
+
+.fc-eduevent-title {
+    font-size: 0.82rem;
+    line-height: 1.3;
+    color: var(--text);
+    white-space: normal;
+}
+
+.fc-eduevent-time {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.fc-eduevent-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+/* Etykiety tekstowe statusów i konfliktów (dostępność WCAG) */
+.cal-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.3;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+}
+
+.cal-pill-org {
+    color: var(--primary);
+    border-color: #bfdbfe;
+    background: #eff6ff;
+}
+
+.cal-pill-reg {
+    color: var(--success);
+    border-color: #86efac;
+    background: var(--success-bg);
+}
+
+.cal-pill-warn {
+    color: var(--warning);
+    border-color: #fcd34d;
+    background: var(--warning-bg);
+}
+
+.cal-pill-danger {
+    color: var(--danger);
+    border-color: #fca5a5;
+    background: var(--danger-bg);
+}
+
+/* Rozszerzenia dla widoku harmonogramu (uzupełniające .stat-card i .event-card) */
+.stat-warning {
+    color: var(--warning);
+}
+
+.stat-danger {
+    color: var(--danger);
+}
+
+.schedule-days {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.schedule-day-heading {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    text-transform: capitalize;
+}
+
+.schedule-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.schedule-card-conflict-time {
+    border-color: #fcd34d;
+    border-left: 4px solid var(--warning);
+}
+
+.schedule-card-conflict-place {
+    border-color: #fca5a5;
+    border-left: 4px solid var(--danger);
+}
+
+@media (max-width: 640px) {
+    .calendar-surface {
+        padding: 12px;
+    }
+
+    .calendar-surface .fc .fc-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .calendar-surface .fc .fc-toolbar-chunk {
+        display: flex;
+        justify-content: center;
+    }
+}
