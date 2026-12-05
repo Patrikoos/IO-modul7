@@ -60,7 +60,13 @@ public class KalendarzService {
                 .toList();
 
         // Wykrywanie konfliktów również w widoku kalendarza (dla zalogowanych)
-        if (kontekst.getRola() != RolaUzytkownika.GOSC) {
+        if (kontekst.getRola() == RolaUzytkownika.UCZESTNIK) {
+            List<PozycjaKalendarza> tylkoZapisane = pozycje.stream()
+                    .filter(PozycjaKalendarza::isCzyZapisany)
+                    .toList();
+            oznaczKonflikty(tylkoZapisane, kontekst.getRola());
+        } else if (kontekst.getRola() == RolaUzytkownika.ORGANIZATOR
+                || kontekst.getRola() == RolaUzytkownika.ADMINISTRATOR) {
             oznaczKonflikty(pozycje, kontekst.getRola());
         }
 
