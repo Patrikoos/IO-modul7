@@ -25,7 +25,11 @@ export default function RegistrationActions({event, onChanged}) {
         setError('');
         try {
             const currentRegistration = await api.getMyRegistration(event.id);
-            setRegistration(currentRegistration.status === 'CANCELLED' ? null : currentRegistration);
+            setRegistration(
+                !currentRegistration || currentRegistration.status === 'CANCELLED'
+                    ? null
+                    : currentRegistration
+            );
         } catch (err) {
             if (err.status === 404) {
                 setRegistration(null);

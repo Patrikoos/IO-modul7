@@ -48,6 +48,24 @@ test('DELETE zwraca null dla statusu 204 No Content', async () => {
   assert.equal(result, null);
 });
 
+test('GET własnego zapisu zwraca null dla statusu 204 No Content', async () => {
+  let capturedUrl = null;
+  const mockFetch = async (url) => {
+    capturedUrl = url;
+    return {
+      ok: true,
+      status: 204,
+      headers: { get: () => null }
+    };
+  };
+
+  const api = createEventsApi('/api', mockFetch);
+  const result = await api.getMyRegistration('evt-1');
+
+  assert.equal(capturedUrl, '/api/events/evt-1/registrations/me');
+  assert.equal(result, null);
+});
+
 test('rzuca ApiError ze statusem i fieldErrors przy błędzie 400/403', async () => {
   const mockFetch = async () =>
     jsonResponse(400, {

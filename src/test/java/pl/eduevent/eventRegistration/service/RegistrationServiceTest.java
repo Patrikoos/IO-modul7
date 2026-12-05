@@ -18,6 +18,7 @@ import pl.eduevent.eventRegistration.exception.RegistrationConflictException;
 import pl.eduevent.eventRegistration.exception.RegistrationForbiddenException;
 import pl.eduevent.eventRegistration.exception.RegistrationNotFoundException;
 import pl.eduevent.eventRegistration.repository.RegistrationRepository;
+import pl.eduevent.notification.api.INotificationService;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -42,13 +43,15 @@ public class RegistrationServiceTest {
 
     @Mock
     private RegistrationRepository registrationRepository;
+    @Mock
+    private INotificationService notificationService;
     
     private RegistrationService registrationService;
     private Event event;
     
     @BeforeEach
     void setUp() {
-        registrationService = new RegistrationService(registrationRepository);
+        registrationService = new RegistrationService(registrationRepository, notificationService);
         event = publishedEvent(1);
         setParticipantId(PARTICIPANT_ID);
     }
@@ -76,6 +79,7 @@ public class RegistrationServiceTest {
         assertThat(registrationResponse.userId()).isEqualTo(PARTICIPANT_ID);
         assertThat(registrationResponse.status()).isEqualTo(RegistrationStatus.CONFIRMED);
         assertThat(registrationResponse.waitlistPosition()).isNull();
+        verify(notificationService).notifyRegistrationConfirmed(PARTICIPANT_ID, EVENT_ID);
     }
     
     @Test
@@ -96,6 +100,7 @@ public class RegistrationServiceTest {
         assertThat(registrationResponse.userId()).isEqualTo(PARTICIPANT_ID);
         assertThat(registrationResponse.status()).isEqualTo(RegistrationStatus.WAITLIST);
         assertThat(registrationResponse.waitlistPosition()).isNull();
+        verifyNoInteractions(notificationService);
     }
     
     @Test
@@ -127,9 +132,10 @@ public class RegistrationServiceTest {
         )).thenReturn(Optional.of(waitlistRegistration));
         
         registrationService.cancelRegistration(EVENT_ID);
-        
+
         assertThat(confirmedRegistration.getStatus()).isEqualTo(RegistrationStatus.CANCELLED);
         assertThat(waitlistRegistration.getStatus()).isEqualTo(RegistrationStatus.CONFIRMED);
+        verify(notificationService).notifyWaitlistPromoted(OTHER_PARTICIPANT_ID, EVENT_ID);
     }
     
     @Test
@@ -349,6 +355,7 @@ public class RegistrationServiceTest {
         assertThat(response.status()).isEqualTo(RegistrationStatus.CONFIRMED);
         assertThat(waitlisted.getStatus()).isEqualTo(RegistrationStatus.CONFIRMED);
         verify(registrationRepository, never()).countByEventIdAndStatus(any(), any());
+        verify(notificationService).notifyWaitlistPromoted(PARTICIPANT_ID, EVENT_ID);
     }
 
     @Test
