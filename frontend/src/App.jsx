@@ -3,7 +3,6 @@ import { AuthProvider, useAuth } from './auth/AuthProvider.jsx';
 import { navigate, useHashRoute } from './auth/navigation.js';
 import RoleBadge from './components/RoleBadge.jsx';
 import AdminPage from './pages/AdminPage.jsx';
-import CatalogPage from './pages/CatalogPage.jsx';
 import EventsPage from './pages/EventsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
@@ -62,7 +61,7 @@ function Shell() {
   const { status, refreshProfile } = auth;
   useEffect(() => {
     if (status === 'authenticated' && ['admin', 'events'].includes(route)) {
-      refreshProfile().catch(() => { });
+      refreshProfile().catch(() => {});
     }
   }, [status, route, refreshProfile]);
 
@@ -131,7 +130,7 @@ function Shell() {
           ) : route === 'login' ? (
             <LoginPage />
           ) : (
-            <CatalogPage />
+            <EventsPage publicCatalog />
           ))}
 
         {auth.status === 'authenticated' && (
@@ -188,7 +187,7 @@ function Shell() {
             </nav>
 
             {isCatalog ? (
-              <CatalogPage />
+              <EventsPage key="catalog" publicCatalog />
             ) : route === 'events' ? (
               <EventsPage key="manage" />
             ) : route === 'admin' ? (

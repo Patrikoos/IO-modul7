@@ -1,12 +1,11 @@
-# EduEvent — konta, wydarzenia i katalog
+# EduEvent — konta i wydarzenia
 
-EduEvent wspiera organizację akademickich wydarzeń edukacyjnych i naukowych. Moduły 1, 2 i 3 działają w jednej aplikacji Spring Boot, korzystają ze wspólnej bazy PostgreSQL i mają wspólny interfejs React.
+EduEvent wspiera organizację akademickich wydarzeń edukacyjnych i naukowych. Moduły 1 i 2 działają w jednej aplikacji Spring Boot, korzystają ze wspólnej bazy PostgreSQL i mają wspólny interfejs React.
 
 | Moduł | Funkcje | Kod backendu |
 |---|---|---|
 | 1 — Użytkownicy i autoryzacja | Rejestracja, logowanie, wylogowanie, profil, zmiana loginu i hasła oraz zarządzanie rolami | [`pl.eduevent.users`](src/main/java/pl/eduevent/users/) |
 | 2 — Zarządzanie wydarzeniami | Kategorie, tworzenie i edycja wydarzeń, publikacja, archiwizacja oraz usuwanie | [`pl.eduevent.event`](src/main/java/pl/eduevent/event/) |
-| 3 — Katalog i wyszukiwanie wydarzeń | Publiczny katalog opublikowanych wydarzeń, wyszukiwanie po słowach kluczowych, filtrowanie (data, kategoria, organizator, lokalizacja, dostępność miejsc), sortowanie oraz szczegóły wydarzenia | [`pl.eduevent.catalog`](src/main/java/pl/eduevent/catalog/) |
 
 Moduł 1 wydaje identyfikator sesji i przy każdym żądaniu uwierzytelnionym weryfikuje sesję oraz bieżącą rolę. Moduł 2 korzysta z tej samej tożsamości i sprawdza uprawnienia do konkretnego wydarzenia. Wyłączenie konta unieważnia jego sesje. Po ponownej aktywacji użytkownik loguje się od nowa.
 
@@ -72,7 +71,6 @@ Operacje chronione w obu modułach używają nagłówka `Authorization: Bearer <
 |---|---|---|
 | 1 | `/api/v1/auth` — rejestracja, logowanie i wylogowanie. `/api/v1/users/me` — profil, login i hasło. `/api/v1/admin/users` — lista, tworzenie i usuwanie kont, zmiana ról i loginów oraz reset haseł. | `IAuth` — sesje i uwierzytelnianie. `IUserProfile` — profile, administracja kontami i dane kontaktowe. [Przewodnik integracyjny](docs/MODULE_1_INTEGRATION_GUIDE.md) |
 | 2 | `GET /api/categories` — kategorie. `POST /api/events` — utworzenie. `GET /api/events/my` — własne wydarzenia. `GET`, `PUT` i `DELETE /api/events/{id}` — szczegóły, edycja i usunięcie. `PATCH /api/events/{id}/publish` i `PATCH /api/events/{id}/archive` — zmiana stanu. | Odczyt wydarzenia po UUID i listowanie opublikowanych wydarzeń, także według zakresu dat. [`EventModuleApi`](src/main/java/pl/eduevent/event/api/EventModuleApi.java) |
-| 3 | `GET /api/catalog/events` — publiczne wyszukiwanie (`keyword`), pojedynczy filtr (`filter.type`, `filter.value`) i sortowanie (`sortOrder`). `GET /api/catalog/events/{eventId}` — szczegóły opublikowanego wydarzenia (`404` dla nieopublikowanych lub nieistniejących). | Porty integracyjne [`EventProvider`](src/main/java/pl/eduevent/catalog/provider/EventProvider.java), [`OrganizerProvider`](src/main/java/pl/eduevent/catalog/provider/OrganizerProvider.java) i [`AvailabilityProvider`](src/main/java/pl/eduevent/catalog/provider/AvailabilityProvider.java). [Przewodnik Modułu 3](docs/MODULE_3_CATALOG_GUIDE.md) |
 
 Kategorie oraz szczegóły opublikowanych i zarchiwizowanych wydarzeń są publiczne. Wgląd w szkic i zarządzanie istniejącym wydarzeniem wymagają roli organizatora będącego jego właścicielem lub roli administratora. Publikacja dotyczy szkiców, a archiwizacja opublikowanych wydarzeń.
 
@@ -96,7 +94,6 @@ Na bazie IO z oryginalną historią Flyway V1/V2 zostaną zastosowane V3 i V4. P
 ## Dokumentacja
 
 - [Przewodnik integracyjny Modułu 1](docs/MODULE_1_INTEGRATION_GUIDE.md) opisuje operacje kont oraz sposób użycia sesji i publicznych interfejsów.
-- [Przewodnik Modułu 3 (Katalog i wyszukiwanie)](docs/MODULE_3_CATALOG_GUIDE.md) opisuje publiczne REST API katalogu, zasady filtrowania/sortowania, interfejsy providerów oraz widoki React.
 - [Diagram ERD](docs/database-erd.md) opisuje wspólny schemat PostgreSQL.
 - [Instrukcja frontendu](frontend/README.md) opisuje konfigurację Vite, widoki i nadanie pierwszej roli administratora.
 
@@ -104,7 +101,5 @@ Na bazie IO z oryginalną historią Flyway V1/V2 zostaną zastosowane V3 i V4. P
 
 - Piotr Matuszczyk
 - Mateusz Krupa
-- Krzysztof Cichański (Moduł 3 — Katalog i wyszukiwanie wydarzeń)
-- Mateusz Muszyński (Moduł 3 — Katalog i wyszukiwanie wydarzeń)
 
 Projekt realizowany w ramach przedmiotu Inżynieria Oprogramowania w roku akademickim 2026/2027.

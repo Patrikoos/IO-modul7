@@ -1,6 +1,6 @@
 # EduEvent — frontend
 
-Interfejs React + Vite obsługuje konta, sesje i role w Module 1, panel zarządzania wydarzeniami w Module 2 oraz publiczny katalog i wyszukiwanie wydarzeń w Module 3. Żądania chronione korzystają ze wspólnej sesji, natomiast katalog jest dostępny bez logowania. [API i integracja](../README.md#api-i-integracja) | [Przewodnik Modułu 3](../docs/MODULE_3_CATALOG_GUIDE.md)
+Interfejs React + Vite obsługuje konta, sesje i role w Module 1 oraz panel wydarzeń w Module 2. Żądania do obu modułów korzystają ze wspólnej sesji. [API i integracja](../README.md#api-i-integracja)
 
 ## Wymagania
 
@@ -28,7 +28,7 @@ PowerShell: `$env:BACKEND_URL = 'http://localhost:8081'; npm run dev`.
 | `npm run dev` | Serwer deweloperski z proxy `/api` |
 | `npm run build` | Build produkcyjny do `dist/` |
 | `npm run preview` | Podgląd buildu z tym samym proxy |
-| `npm test` | Testy reguł walidacji oraz klientów API wydarzeń i katalogu (`node --test`) |
+| `npm test` | Testy reguł walidacji i klienta API wydarzeń (`node --test`) |
 
 Build z `dist/` serwuj pod tym samym origin co `/api`, np. przez reverse proxy.
 
@@ -36,13 +36,12 @@ Build z `dist/` serwuj pod tym samym origin co `/api`, np. przez reverse proxy.
 
 | Adres | Dostęp | Zawartość |
 |---|---|---|
-| `#/` | Gość | Publiczny katalog opublikowanych wydarzeń (`CatalogPage` — wyszukiwanie, maks. 1 filtr, sortowanie, szczegóły) |
 | `#/register` | Gość | Rejestracja konta uczestnika |
 | `#/login` | Gość | Logowanie |
 | `#/profile` | Zalogowany | Profil, edycja danych, zmiana loginu i hasła |
 | `#/admin` | Rola `ADMIN` | Lista kont, filtrowanie, zmiana ról |
 | `#/events` | Rola `ORGANIZER` lub `ADMIN` | Lista własnych wydarzeń, tworzenie, edycja, publikacja, archiwizacja i usuwanie |
-| `#/catalog` | Każda rola | Katalog opublikowanych wydarzeń (`CatalogPage` → `/api/catalog/events`), szczegóły i przejście do zapisu |
+| `#/catalog` | Każda rola | Katalog opublikowanych wydarzeń, szczegóły, wyszukiwanie, filtrowanie i sortowanie |
 
 Ukrywanie widoków służy wyłącznie interfejsowi — o dostępie decyduje backend.
 
@@ -59,10 +58,10 @@ Ukrywanie widoków służy wyłącznie interfejsowi — o dostępie decyduje bac
 
 ```text
 src/
-├── api/          klienci REST kont, wydarzeń i katalogu (catalogApi.js) oraz reguły walidacji kont
+├── api/          klienci REST kont i wydarzeń oraz reguły walidacji kont
 ├── auth/         AuthProvider (stan sesji) i routing na hashu
-├── components/   pola formularza, okna modalne (w tym CatalogEventDetailsModal.jsx), znaczniki roli i statusu
-├── pages/        rejestracja, logowanie, profil, panel administratora, panel wydarzeń i katalog (CatalogPage.jsx)
+├── components/   pola formularza, okno modalne, znacznik roli
+├── pages/        rejestracja, logowanie, profil, panel administratora i panel wydarzeń
 ├── styles.css    niezmieniona kopia IO-main/frontend/src/styles.css
 └── accounts.css  klasy dodane dla widoków Modułu 1
 ```
