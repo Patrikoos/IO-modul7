@@ -10,6 +10,9 @@ import LoginPage from './pages/LoginPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
+import './calendar.css';
+import { CalendarPage } from './pages/CalendarPage.jsx';
+import { SchedulePage } from './pages/SchedulePage.jsx';
 
 export default function App() {
   return (
@@ -60,7 +63,9 @@ function Shell() {
   const isAdmin = auth.profile?.role === 'ADMIN';
   const canManageEvents = isAdmin || auth.profile?.role === 'ORGANIZER';
   const isCatalog = route === 'catalog' || (route === 'events' && !canManageEvents);
-  const isProfile = !isCatalog && !['admin', 'events', 'attendance', 'notifications'].includes(route);
+  const isProfile =
+      !isCatalog &&
+      !['admin', 'events', 'attendance', 'notifications', 'calendar', 'schedule'].includes(route);
 
   // Po zalogowaniu ekrany gościa nie mają sensu: adres przechodzi na profil.
   const onGuestRoute = ['', 'login', 'register'].includes(route);
@@ -100,7 +105,12 @@ function Shell() {
           </div>
 
           {auth.status === 'anonymous' && !['login', 'register', 'attendance', 'notifications'].includes(route) && (
-            <a className="btn btn-secondary" href="#/login">Zaloguj się / Zarejestruj się</a>
+            <div className="action-group">
+              <a className="btn btn-secondary" href="#/calendar">Kalendarz wydarzeń</a>
+              {!['login', 'register', 'attendance', 'notifications'].includes(route) && (
+                  <a className="btn btn-primary" href="#/login">Zaloguj się / Zarejestruj się</a>
+              )}
+            </div>
           )}
           {auth.status === 'authenticated' && (
             <div className="user-box">
@@ -151,6 +161,10 @@ function Shell() {
             <RegisterPage onRegistered={handleRegistered} />
           ) : route === 'login' ? (
             <LoginPage />
+          ): route === 'calendar' ? (
+              <CalendarPage user={null} />
+          ) : route === 'schedule' ? (
+              <SchedulePage user={null} />
           ) : route === 'attendance' ? (
             <LoginPage description={attendanceToken
               ? 'Zaloguj się, aby potwierdzić obecność zeskanowanym kodem. Potwierdzenie wyśle się automatycznie po zalogowaniu.'
@@ -185,6 +199,20 @@ function Shell() {
                   aria-current={isProfile ? 'page' : undefined}
                 >
                   Mój profil
+                </a>
+                <a
+                    href="#/calendar"
+                    className={`tab ${route === 'calendar' ? 'tab-active' : ''}`}
+                    aria-current={route === 'calendar' ? 'page' : undefined}
+                >
+                  Kalendarz
+                </a>
+                <a
+                    href="#/schedule"
+                    className={`tab ${route === 'schedule' ? 'tab-active' : ''}`}
+                    aria-current={route === 'schedule' ? 'page' : undefined}
+                >
+                  Harmonogram
                 </a>
                 <a
                   href="#/catalog"
@@ -252,6 +280,18 @@ function Shell() {
                   </a>
                 </div>
               )
+            ) : route === 'calendar' ? (
+                <CalendarPage
+                    user={auth.profile}
+                    onUnauthorized={() => auth.endSession()}
+                    onForbidden={() => auth.refreshProfile()}
+                />
+            ) : route === 'schedule' ? (
+                <SchedulePage
+                    user={auth.profile}
+                    onUnauthorized={() => auth.endSession()}
+                    onForbidden={() => auth.refreshProfile()}
+                />
             ) : (
               <ProfilePage />
             )}

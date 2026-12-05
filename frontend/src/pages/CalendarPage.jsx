@@ -47,7 +47,7 @@ export function CalendarPage({ user, onUnauthorized }) {
     }, [typWidoku, dataOdniesienia, tylkoMoje, canFilterMine, onUnauthorized]);
 
     return (
-        <main className="container main-content">
+        <div className="container main-content">
             <div className="toolbar">
                 <div className="tabs" role="tablist" aria-label="Tryb widoku kalendarza">
                     {TABS.map((tab) => (
@@ -94,6 +94,6 @@ export function CalendarPage({ user, onUnauthorized }) {
             )}
 
             <EventDetailsModal pozycja={selectedPozycja} onClose={() => setSelectedPozycja(null)} />
-        </main>
+        </div>
     );
 }

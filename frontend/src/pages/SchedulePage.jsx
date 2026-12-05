@@ -84,7 +84,7 @@ export function SchedulePage({ user, onUnauthorized, onForbidden }) {
     const canSeePlaceConflicts = user.role === 'ORGANIZER' || user.role === 'ADMIN';
 
     return (
-        <main className="container main-content">
+        <div className="container main-content">
             <section className="stats-grid" aria-label="Podsumowanie harmonogramu">
                 <div className="stat-card">
                     <div className="stat-label">Wydarzenia w zakresie</div>
@@ -162,6 +162,6 @@ export function SchedulePage({ user, onUnauthorized, onForbidden }) {
             )}
 
             <EventDetailsModal pozycja={selectedPozycja} onClose={() => setSelectedPozycja(null)} />
-        </main>
+        </div>
     );
 }
