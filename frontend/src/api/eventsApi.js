@@ -106,6 +106,12 @@ export function createEventsApi(
         request(`/events/${eventId}/registrations/me`, {
           method: 'DELETE'
         }),
+    getEventRegistrations: (eventId) =>
+        request(`/events/${eventId}/registrations`),
+    promoteRegistration: (eventId, userId) =>
+        request(`/events/${eventId}/registrations/${userId}/promote`, {
+            method: 'POST'
+        }),
   };
 }
 

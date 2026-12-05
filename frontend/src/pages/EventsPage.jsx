@@ -6,6 +6,7 @@ import EventFormModal from '../components/EventFormModal.jsx';
 import EventDetailsModal from '../components/EventDetailsModal.jsx';
 import { filterCatalog } from './catalogFilters.js';
 import RegistrationActions from '../components/EventRegistrationActions.jsx';
+import EventRegistrationsModal from '../components/EventRegistrationsModal.jsx';
 
 const STATUS_FILTERS = [
   { key: 'ALL', label: 'Wszystkie' },
@@ -17,7 +18,7 @@ const STATUS_FILTERS = [
 const EMPTY_FILTERS = { from: '', to: '', category: '', organizer: '', availability: '', sort: 'date' };
 
 export default function EventsPage({ publicCatalog = false }) {
-  const { withSession } = useAuth();
+  const { withSession, profile  } = useAuth();
   const eventsApi = useMemo(() => publicCatalog ? publicApi
     : createEventsApi(undefined, undefined, undefined, withSession), [publicCatalog, withSession]);
   const [events, setEvents] = useState([]);
@@ -34,6 +35,7 @@ export default function EventsPage({ publicCatalog = false }) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [registrationsEvent, setRegistrationsEvent] = useState(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -358,6 +360,16 @@ export default function EventsPage({ publicCatalog = false }) {
                       Szczegóły
                     </button>
 
+                    {!publicCatalog && !isDraft && profile?.role === 'ORGANIZER' && (
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-secondary"
+                            onClick={() => setRegistrationsEvent(ev)}
+                        >
+                            Zapisani
+                        </button>
+                    )}
+
                     {!publicCatalog && !isArchived && (
                       <button
                         type="button"
@@ -427,6 +439,14 @@ export default function EventsPage({ publicCatalog = false }) {
         onArchive={handleArchive}
         onDelete={handleDelete}
       />
+
+      {registrationsEvent && (
+          <EventRegistrationsModal
+              event={registrationsEvent}
+              onClose={() => setRegistrationsEvent(null)}
+              onChanged={loadData}
+          />
+      )}
     </>
   );
 }

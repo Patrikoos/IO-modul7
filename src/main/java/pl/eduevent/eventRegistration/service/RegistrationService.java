@@ -67,21 +67,21 @@ public class RegistrationService implements IEventRegistration {
         
         return toResponse(registrationRepository.save(registration), null);
     }
-    
+
     @Transactional
     public void cancelRegistration(UUID eventId) {
         UUID participantId = requireParticipantId();
-        requirePublishedEventAndLock(eventId);
-        
+        Event event = requirePublishedEventAndLock(eventId);
+
         Registration registration = registrationRepository.findByEventIdAndUserId(eventId, participantId)
                 .filter(registration1 -> registration1.getStatus() != RegistrationStatus.CANCELLED)
                 .orElseThrow(() -> new RegistrationNotFoundException("Registration not found or already cancelled"));
-        
+
         boolean wasConfirmed = registration.getStatus() == RegistrationStatus.CONFIRMED;
         registration.setStatus(RegistrationStatus.CANCELLED);
-        
+
         if (wasConfirmed) {
-            autoPromoteNextFromWaitingList(eventId);
+            autoPromoteNextFromWaitingList(event);
         }
     }
     
@@ -131,18 +131,58 @@ public class RegistrationService implements IEventRegistration {
             case CANCELLED -> new RegistrationListResponse(List.of(), List.of(), registrations);
         };
     }
-    
+
+    @Transactional
+    public RegistrationResponse promoteFromWaitingList(UUID eventId, UUID participantId) {
+        UUID organizerId = requireRole("ROLE_ORGANIZER");
+
+        Event event = registrationRepository.lockEvent(eventId)
+                .orElseThrow(() -> new RegistrationNotFoundException("Event not found"));
+
+        if (!event.getOrganizerId().equals(organizerId)) {
+            throw new RegistrationForbiddenException("User is not the organizer of the event");
+        }
+
+        if (event.getStatus() != EventStatus.PUBLISHED) {
+            throw new RegistrationConflictException("Event is not published");
+        }
+
+        Registration registration = registrationRepository.findByEventIdAndUserId(eventId, participantId)
+                .orElseThrow(() -> new RegistrationNotFoundException("Registration not found"));
+
+        if (registration.getStatus() != RegistrationStatus.WAITLIST) {
+            throw new RegistrationConflictException("Registration is not on the waiting list");
+        }
+
+        promote(registration);
+
+        return toResponse(registration, null);
+    }
+
+    private void promote(Registration registration) {
+        registration.setStatus(RegistrationStatus.CONFIRMED);
+    }
+
     private List<RegistrationResponse> getRegistrationsByStatus(UUID eventId, RegistrationStatus status) {
         return registrationRepository.findAllByEventIdAndStatusOrderByRegisteredAtAscIdAsc(eventId, status)
                 .stream()
                 .map(registration -> toResponse(registration, null))
                 .toList();
     }
-    
-    private void autoPromoteNextFromWaitingList(UUID eventId) {
-        registrationRepository.findFirstByEventIdAndStatusOrderByRegisteredAtAscIdAsc(eventId, RegistrationStatus.WAITLIST)
-                .ifPresent(registration -> registration.setStatus(RegistrationStatus.CONFIRMED));
+
+    private void autoPromoteNextFromWaitingList(Event event) {
+        long confirmed = registrationRepository.countByEventIdAndStatus(
+                event.getId(), RegistrationStatus.CONFIRMED);
+
+        if (confirmed >= event.getCapacity()) {
+            return;
+        }
+
+        registrationRepository
+                .findFirstByEventIdAndStatusOrderByRegisteredAtAscIdAsc(event.getId(), RegistrationStatus.WAITLIST)
+                .ifPresent(this::promote);
     }
+
     
     private Event requirePublishedEventAndLock(UUID eventId) {
         Event event = registrationRepository.lockEvent(eventId)

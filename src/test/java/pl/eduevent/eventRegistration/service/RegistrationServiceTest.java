@@ -16,6 +16,7 @@ import pl.eduevent.eventRegistration.domain.Registration;
 import pl.eduevent.eventRegistration.domain.RegistrationStatus;
 import pl.eduevent.eventRegistration.exception.RegistrationConflictException;
 import pl.eduevent.eventRegistration.exception.RegistrationForbiddenException;
+import pl.eduevent.eventRegistration.exception.RegistrationNotFoundException;
 import pl.eduevent.eventRegistration.repository.RegistrationRepository;
 
 import java.time.LocalDate;
@@ -28,6 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 @ExtendWith(MockitoExtension.class)
 public class RegistrationServiceTest {
@@ -35,7 +38,8 @@ public class RegistrationServiceTest {
     private static final UUID EVENT_ID = UUID.randomUUID();
     private static final UUID PARTICIPANT_ID = UUID.randomUUID();
     private static final UUID OTHER_PARTICIPANT_ID = UUID.randomUUID();
-    
+    private static final UUID ORGANIZER_ID = UUID.randomUUID();
+
     @Mock
     private RegistrationRepository registrationRepository;
     
@@ -328,5 +332,100 @@ public class RegistrationServiceTest {
         );
         
         SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
+    @Test
+    void organizerPromotesWaitlistedParticipantEvenWhenEventIsFull() {
+        event.setOrganizerId(ORGANIZER_ID);
+        setOrganizerId(ORGANIZER_ID);
+        lockEvent();
+
+        Registration waitlisted = registration(PARTICIPANT_ID, RegistrationStatus.WAITLIST);
+        when(registrationRepository.findByEventIdAndUserId(EVENT_ID, PARTICIPANT_ID))
+                .thenReturn(Optional.of(waitlisted));
+
+        RegistrationResponse response = registrationService.promoteFromWaitingList(EVENT_ID, PARTICIPANT_ID);
+
+        assertThat(response.status()).isEqualTo(RegistrationStatus.CONFIRMED);
+        assertThat(waitlisted.getStatus()).isEqualTo(RegistrationStatus.CONFIRMED);
+        verify(registrationRepository, never()).countByEventIdAndStatus(any(), any());
+    }
+
+    @Test
+    void rejectsPromotionByOrganizerOfAnotherEvent() {
+        event.setOrganizerId(ORGANIZER_ID);
+        setOrganizerId(UUID.randomUUID());
+        lockEvent();
+
+        assertThatThrownBy(() -> registrationService.promoteFromWaitingList(EVENT_ID, PARTICIPANT_ID))
+                .isInstanceOf(RegistrationForbiddenException.class);
+
+        verify(registrationRepository, never()).findByEventIdAndUserId(any(), any());
+    }
+
+    @Test
+    void rejectsPromotionByParticipant() {
+        assertThatThrownBy(() -> registrationService.promoteFromWaitingList(EVENT_ID, OTHER_PARTICIPANT_ID))
+                .isInstanceOf(RegistrationForbiddenException.class);
+
+        verify(registrationRepository, never()).lockEvent(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RegistrationStatus.class, names = {"CONFIRMED", "CANCELLED"})
+    void rejectsPromotionWhenRegistrationIsNotOnWaitlist(RegistrationStatus status) {
+        event.setOrganizerId(ORGANIZER_ID);
+        setOrganizerId(ORGANIZER_ID);
+        lockEvent();
+
+        Registration registration = registration(PARTICIPANT_ID, status);
+        when(registrationRepository.findByEventIdAndUserId(EVENT_ID, PARTICIPANT_ID))
+                .thenReturn(Optional.of(registration));
+
+        assertThatThrownBy(() -> registrationService.promoteFromWaitingList(EVENT_ID, PARTICIPANT_ID))
+                .isInstanceOf(RegistrationConflictException.class);
+
+        assertThat(registration.getStatus()).isEqualTo(status);
+    }
+
+    @Test
+    void rejectsPromotionWhenRegistrationDoesNotExist() {
+        event.setOrganizerId(ORGANIZER_ID);
+        setOrganizerId(ORGANIZER_ID);
+        lockEvent();
+
+        when(registrationRepository.findByEventIdAndUserId(EVENT_ID, PARTICIPANT_ID))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> registrationService.promoteFromWaitingList(EVENT_ID, PARTICIPANT_ID))
+                .isInstanceOf(RegistrationNotFoundException.class);
+    }
+
+    @Test
+    void rejectsPromotionForUnpublishedEvent() {
+        event.setOrganizerId(ORGANIZER_ID);
+        event.setStatus(EventStatus.DRAFT);
+        setOrganizerId(ORGANIZER_ID);
+        lockEvent();
+
+        assertThatThrownBy(() -> registrationService.promoteFromWaitingList(EVENT_ID, PARTICIPANT_ID))
+                .isInstanceOf(RegistrationConflictException.class);
+    }
+
+    @Test
+    void cancellationDoesNotPromoteWhenEventIsStillFull() {
+        lockEvent();
+
+        Registration confirmed = registration(PARTICIPANT_ID, RegistrationStatus.CONFIRMED);
+        when(registrationRepository.findByEventIdAndUserId(EVENT_ID, PARTICIPANT_ID))
+                .thenReturn(Optional.of(confirmed));
+        when(registrationRepository.countByEventIdAndStatus(EVENT_ID, RegistrationStatus.CONFIRMED))
+                .thenReturn(1L);
+
+        registrationService.cancelRegistration(EVENT_ID);
+
+        assertThat(confirmed.getStatus()).isEqualTo(RegistrationStatus.CANCELLED);
+        verify(registrationRepository, never())
+                .findFirstByEventIdAndStatusOrderByRegisteredAtAscIdAsc(any(), any());
     }
 }

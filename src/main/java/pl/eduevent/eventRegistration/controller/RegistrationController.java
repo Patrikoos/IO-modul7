@@ -42,4 +42,12 @@ public class RegistrationController {
             @RequestParam(value = "status", required = false) RegistrationStatus status) {
         return registrationService.getEventRegistrations(eventId, status);
     }
+
+    @PostMapping("/{userId}/promote")
+    public RegistrationResponse promoteFromWaitingList(
+            @PathVariable("eventId") UUID eventId,
+            @PathVariable("userId") UUID userId) {
+        return registrationService.promoteFromWaitingList(eventId, userId);
+    }
+
 }
