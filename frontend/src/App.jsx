@@ -5,6 +5,7 @@ import { navigate, useHashRoute } from './auth/navigation.js';
 import RoleBadge from './components/RoleBadge.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 import AttendancePage from './pages/AttendancePage.jsx';
+import CatalogPage from './pages/CatalogPage.jsx';
 import EventsPage from './pages/EventsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
@@ -81,7 +82,7 @@ function Shell() {
     }
   }, [status, route, refreshProfile]);
 
-  // Licznik nieprzeczytanych powiadomień (Moduł 7) odświeżany przy zmianie widoku.
+  // Licznik nieprzeczytanych powiadomień odświeżany przy zmianie widoku.
   useEffect(() => {
     if (status !== 'authenticated') {
       setUnreadNotifications(0);
@@ -172,7 +173,7 @@ function Shell() {
           ) : route === 'notifications' ? (
             <LoginPage description="Zaloguj się, aby zobaczyć swoje powiadomienia." />
           ) : (
-            <EventsPage publicCatalog />
+            <CatalogPage />
           ))}
 
         {auth.status === 'authenticated' && (
@@ -262,7 +263,7 @@ function Shell() {
             </nav>
 
             {isCatalog ? (
-              <EventsPage key="catalog" publicCatalog />
+              <CatalogPage />
             ) : route === 'attendance' ? (
               <AttendancePage confirmationToken={attendanceToken} />
             ) : route === 'notifications' ? (

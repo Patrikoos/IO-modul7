@@ -1,11 +1,13 @@
 # EduEvent — konta i wydarzenia
 
-EduEvent wspiera organizację akademickich wydarzeń edukacyjnych i naukowych. Moduły 1, 2, 6 i 7 działają w jednej aplikacji Spring Boot, korzystają ze wspólnej bazy PostgreSQL i mają wspólny interfejs React.
+Moduły 1, 2, 3, 4, 6 i 7 działają w jednej aplikacji Spring Boot, korzystają ze wspólnej bazy PostgreSQL i mają wspólny interfejs React.
+
 
 | Moduł | Funkcje | Kod backendu |
 |---|---|---|
 | 1 — Użytkownicy i autoryzacja | Rejestracja, logowanie, wylogowanie, profil, zmiana loginu i hasła oraz zarządzanie rolami | [`pl.eduevent.users`](src/main/java/pl/eduevent/users/) |
 | 2 — Zarządzanie wydarzeniami | Kategorie, tworzenie i edycja wydarzeń, publikacja, archiwizacja oraz usuwanie | [`pl.eduevent.event`](src/main/java/pl/eduevent/event/) |
+| 3 — Katalog i wyszukiwanie wydarzeń | Publiczna lista i szczegóły opublikowanych wydarzeń, wyszukiwanie po tytule i opisie, filtrowanie, sortowanie oraz prezentacja wolnych miejsc | [`pl.eduevent.catalog`](src/main/java/pl/eduevent/catalog/) |
 | 4 — Zapisy uczestników | Rejestracja na wydarzenia, anulowanie, lista rezerwowa i automatyczne przesuwanie z listy rezerwowej do głównej | [`pl.eduevent.eventRegistration`](src/main/java/pl/eduevent/eventRegistration/)|
 | 5 — Kalendarz i harmonogram | Widok kalendarza (dzienny, tygodniowy, miesięczny), indywidualny harmonogram użytkownika, filtrowanie własnych wydarzeń oraz wykrywanie konfliktów terminu i miejsca | [`pl.eduevent.calendar`](src/main/java/pl/eduevent/calendar/) |
 | 6 — Obecność i frekwencja | Lista obecności, ręczne oznaczanie, potwierdzanie obecności kodem QR, podsumowanie i historia uczestnika | [`pl.eduevent.attendance`](src/main/java/pl/eduevent/attendance/) |
@@ -79,6 +81,7 @@ Operacje chronione w modułach używają nagłówka `Authorization: Bearer <sess
 |---|---|---|
 | 1 | `/api/v1/auth` — rejestracja, logowanie i wylogowanie. `/api/v1/users/me` — profil, login i hasło. `/api/v1/admin/users` — lista, tworzenie i usuwanie kont, zmiana ról i loginów oraz reset haseł. | `IAuth` — sesje i uwierzytelnianie. `IUserProfile` — profile, administracja kontami i dane kontaktowe. [Przewodnik integracyjny](docs/MODULE_1_INTEGRATION_GUIDE.md) |
 | 2 | `GET /api/categories` — kategorie. `POST /api/events` — utworzenie. `GET /api/events/my` — własne wydarzenia. `GET`, `PUT` i `DELETE /api/events/{id}` — szczegóły, edycja i usunięcie. `PATCH /api/events/{id}/publish` i `PATCH /api/events/{id}/archive` — zmiana stanu. | Odczyt wydarzenia po UUID i listowanie opublikowanych wydarzeń, także według zakresu dat. [`EventModuleApi`](src/main/java/pl/eduevent/event/api/EventModuleApi.java) |
+| 3 | `GET /api/catalog/events` — wyszukiwanie, filtrowanie i sortowanie opublikowanych wydarzeń. `GET /api/catalog/events/{eventId}` — szczegóły opublikowanego wydarzenia. Oba endpointy są dostępne bez logowania. | `EventProvider` — dane wydarzeń z modułu 2. `OrganizerProvider` — publiczna nazwa organizatora z modułu 1. `AvailabilityProvider` — wolne miejsca obliczane z pojemności wydarzenia i potwierdzonych zapisów z modułu 4. |
 | 4 | `POST /api/events/{eventId}/registrations` - utworzenie rejestracji na wydarzenie, `GET /api/events/{eventId}/registrations` - odczyt listy rezerwacji, `DELETE GET /api/events/{eventId}/registrations/me` - zrezygnowanie z rejestracji na wydarzenie, `GET /api/events/{eventId}/registrations/me` - odczyt aktualnej rezerwacji na wydarzenie. | Sprawdzenie czy uczestnik jest zapisany na wydarzenie, odczyt kolejki głównej na wydarzenie oraz odczyt kolejki rezerwowej. [`IEventRegistration`](src/main/java/pl/eduevent/eventRegistration/api/IEventRegistration.java) |
 | 5 | `GET /api/calendar` — widok kalendarza (`DZIENNY`, `TYGODNIOWY`, `MIESIECZNY`) dla daty odniesienia z opcjonalnym filtrem `tylkoMoje`. `GET /api/schedule` — harmonogram zalogowanego użytkownika w zakresie `dataOd`–`dataDo` z liczbą wykrytych kolizji. | `KalendarzService` oraz adaptery `IWydarzeniaClient` i `IUzytkownicyClient` — budowanie widoku kalendarza i harmonogramu oraz analiza konfliktów terminu i miejsca na podstawie `EventModuleApi` i `IAuth`. |
 | 6 | `GET /api/attendance/events/{eventId}` — lista; `GET /api/attendance/events/{eventId}/summary` — statystyki; `PUT /api/attendance/events/{eventId}/participants/{participantId}` — ręczny status; `POST /api/attendance/events/{eventId}/qr` — wygenerowanie kodu; `POST /api/attendance/confirm` — potwierdzenie tokenem; `GET /api/attendance/my` — własna historia. | `IAttendanceService` — lista, oznaczanie, QR, potwierdzanie, podsumowanie i historia. |
@@ -110,7 +113,8 @@ Na bazie IO z oryginalną historią Flyway V1/V2 zostaną zastosowane V3 i V4. P
 - [Instrukcja frontendu](frontend/README.md) opisuje konfigurację Vite, widoki i nadanie pierwszej roli administratora.
 
 ## Autorzy
-
+- Mateusz Muszyński (moduł 3, katalog i wyszukiwanie wydarzeń)
+- Krzysztof Cichański (moduł 3, katalog i wyszukiwanie wydarzeń)
 - Rafał Janiak (moduł 4 - Zapisy uczestników i lista rezerwowa)
 - Natalia Pałczyńska (moduł 4 - Zapisy uczestników i lista rezerwowa)
 - Piotr Matuszczyk

@@ -16,6 +16,7 @@ import pl.eduevent.eventRegistration.exception.RegistrationConflictException;
 import pl.eduevent.eventRegistration.exception.RegistrationForbiddenException;
 import pl.eduevent.eventRegistration.exception.RegistrationNotFoundException;
 import pl.eduevent.eventRegistration.repository.RegistrationRepository;
+import pl.eduevent.notification.api.INotificationService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -26,9 +27,11 @@ import java.util.UUID;
 public class RegistrationService implements IEventRegistration {
     
     private final RegistrationRepository registrationRepository;
+    private final INotificationService notificationService;
     
-    public RegistrationService(RegistrationRepository registrationRepository) {
+    public RegistrationService(RegistrationRepository registrationRepository, INotificationService notificationService) {
         this.registrationRepository = registrationRepository;
+        this.notificationService = notificationService;
     }
     
     @Transactional
@@ -65,7 +68,11 @@ public class RegistrationService implements IEventRegistration {
             registration.setStatus(RegistrationStatus.WAITLIST);
         }
         
-        return toResponse(registrationRepository.save(registration), null);
+        Registration saved = registrationRepository.save(registration);
+        if (saved.getStatus() == RegistrationStatus.CONFIRMED) {
+            notificationService.notifyRegistrationConfirmed(participantId, eventId);
+        }
+        return toResponse(saved, null);
     }
 
     @Transactional
@@ -155,6 +162,7 @@ public class RegistrationService implements IEventRegistration {
         }
 
         promote(registration);
+        notificationService.notifyWaitlistPromoted(registration.getUserId(), eventId);
 
         return toResponse(registration, null);
     }
@@ -180,7 +188,10 @@ public class RegistrationService implements IEventRegistration {
 
         registrationRepository
                 .findFirstByEventIdAndStatusOrderByRegisteredAtAscIdAsc(event.getId(), RegistrationStatus.WAITLIST)
-                .ifPresent(this::promote);
+                .ifPresent(registration -> {
+                    promote(registration);
+                    notificationService.notifyWaitlistPromoted(registration.getUserId(), event.getId());
+                });
     }
 
     
