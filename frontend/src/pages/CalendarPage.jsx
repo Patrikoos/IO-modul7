@@ -3,6 +3,8 @@ import { fetchCalendar } from '../api/calendarApi';
 import { EventCalendarView } from '../components/calendar/EventCalendarView';
 import { EventDetailsModal } from '../components/calendar/EventDetailsModal';
 
+import { useAuth } from '../auth/AuthProvider.jsx';
+
 const TABS = [
     { id: 'DZIENNY', label: 'Dzienny' },
     { id: 'TYGODNIOWY', label: 'Tygodniowy' },
@@ -10,6 +12,10 @@ const TABS = [
 ];
 
 export function CalendarPage({ user, onUnauthorized }) {
+    const auth = useAuth();
+    const currentUser = user ?? auth.profile;
+    const sessionRunner = auth.status === 'authenticated' ? auth.withSession : null;
+
     const [typWidoku, setTypWidoku] = useState('MIESIECZNY');
     const [dataOdniesienia, setDataOdniesienia] = useState(() => new Date().toISOString().slice(0, 10));
     const [tylkoMoje, setTylkoMoje] = useState(false);
@@ -25,7 +31,7 @@ export function CalendarPage({ user, onUnauthorized }) {
         setLoading(true);
         setError('');
 
-        fetchCalendar({ typWidoku, dataOdniesienia, tylkoMoje: canFilterMine && tylkoMoje })
+        fetchCalendar({ typWidoku, dataOdniesienia, tylkoMoje: canFilterMine && tylkoMoje }, sessionRunner)
             .then((data) => {
                 if (active) setWidok(data);
             })

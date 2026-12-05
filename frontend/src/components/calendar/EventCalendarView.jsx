@@ -43,8 +43,10 @@ export function EventCalendarView({ pozycje = [], typWidoku = 'MIESIECZNY', onSe
     return (
         <div className="calendar-surface">
             <FullCalendar
-                plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                locale={plLocale}
+                plugins={[classicThemePlugin, dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                locales={[plLocale]}
+                locale="pl"
+                eventDisplay="block"
                 initialView={VIEW_MAP[typWidoku] || 'dayGridMonth'}
                 key={typWidoku}
                 headerToolbar={{

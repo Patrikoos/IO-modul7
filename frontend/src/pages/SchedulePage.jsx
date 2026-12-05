@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { fetchSchedule } from '../api/calendarApi';
 import { ScheduleListView } from '../components/calendar/ScheduleListView';
 import { EventDetailsModal } from '../components/calendar/EventDetailsModal';
+import { useAuth } from '../auth/AuthProvider.jsx';
 
 function getCurrentWeekBounds() {
     const now = new Date();
@@ -28,6 +29,8 @@ export function SchedulePage({ user, onUnauthorized, onForbidden }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [selectedPozycja, setSelectedPozycja] = useState(null);
+    const auth = useAuth();
+    const currentUser = user ?? auth.profile;
 
     useEffect(() => {
         if (!user) {
@@ -39,7 +42,7 @@ export function SchedulePage({ user, onUnauthorized, onForbidden }) {
         setLoading(true);
         setError('');
 
-        fetchSchedule({ dataOd, dataDo })
+        fetchSchedule({ dataOd, dataDo }, auth.withSession)
             .then((data) => {
                 if (active) setHarmonogram(data);
             })
