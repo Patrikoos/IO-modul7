@@ -1,10 +1,5 @@
 import React, { useEffect, useState } from 'react';
-
-function getTomorrowDate() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().split('T')[0];
-}
+import { createNewEventForm } from './eventFormState.js';
 
 function normalizeTimeForInput(timeValue) {
   if (!timeValue) return '12:00';
@@ -25,18 +20,7 @@ export default function EventFormModal({
 }) {
   const isEdit = Boolean(initialEvent);
 
-  const [form, setForm] = useState({
-    title: '',
-    description: '',
-    date: getTomorrowDate(),
-    time: '12:00',
-    durationMinutes: 60,
-    location: '',
-    speaker: '',
-    capacity: 50,
-    categoryId: '',
-    publishImmediately: false
-  });
+  const [form, setForm] = useState(() => createNewEventForm());
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -49,7 +33,7 @@ export default function EventFormModal({
       setForm({
         title: initialEvent.title || '',
         description: initialEvent.description || '',
-        date: initialEvent.date || getTomorrowDate(),
+        date: initialEvent.date || createNewEventForm().date,
         time: normalizeTimeForInput(initialEvent.time),
         durationMinutes: initialEvent.durationMinutes ?? 60,
         location: initialEvent.location || '',
@@ -59,18 +43,7 @@ export default function EventFormModal({
         publishImmediately: false
       });
     } else {
-      setForm({
-        title: '',
-        description: '',
-        date: getTomorrowDate(),
-        time: '12:00',
-        durationMinutes: 60,
-        location: '',
-        speaker: '',
-        capacity: 50,
-        categoryId: categories[0]?.id || '',
-        publishImmediately: false
-      });
+      setForm(createNewEventForm(categories));
     }
   }, [isOpen, initialEvent, categories]);
 
@@ -308,7 +281,7 @@ export default function EventFormModal({
                 checked={form.publishImmediately}
                 onChange={handleChange}
               />
-              <span>Opublikuj wydarzenie od razu (zamiast zapisywać jako szkic)</span>
+              <span>Opublikuj wydarzenie od razu (odznacz, aby zapisać jako szkic)</span>
             </label>
           )}
 
