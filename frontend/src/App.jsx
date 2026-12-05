@@ -12,7 +12,6 @@ import ProfilePage from './pages/ProfilePage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import { CalendarPage } from './pages/CalendarPage.jsx';
 import { SchedulePage } from './pages/SchedulePage.jsx';
-import './calendar.css';
 
 
 export default function App() {

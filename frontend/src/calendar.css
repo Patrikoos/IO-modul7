@@ -20,7 +20,6 @@
     --fc-button-active-border-color: var(--primary-hover);
 }
 
-/* Nagłówek i przyciski FullCalendar spójne z .btn w styles.css */
 .calendar-surface .fc .fc-toolbar-title {
     font-size: 1.2rem;
     font-weight: 700;
@@ -57,60 +56,82 @@
     padding: 6px 8px;
 }
 
-/* Kafelki wydarzeń w siatce kalendarza */
-.fc-eduevent-item {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--primary);
+/* Kafelki wydarzeń w kalendarzu — nadpisanie domyślnego tła motywu classic v7 */
+.calendar-surface .fc .fc-event.fc-eduevent-item,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item {
+    --fc-event-bg-color: var(--surface);
+    --fc-event-border-color: var(--border);
+    --fc-event-text-color: var(--text);
+
+    background-color: var(--fc-event-bg-color);
+    border: 1px solid var(--fc-event-border-color);
+    border-left: 4px solid var(--primary);
     border-radius: 8px;
-    color: var(--text);
-    padding: 3px 6px;
+    color: var(--fc-event-text-color);
+    padding: 4px 7px;
+    margin-bottom: 4px;
+    overflow: hidden;
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    transition: filter 0.15s ease, border-color 0.15s ease;
 }
 
-.fc-eduevent-item:hover {
-    border-color: var(--primary);
+.calendar-surface .fc .fc-event.fc-eduevent-item .fc-event-main {
+    color: var(--text);
+    padding: 0;
 }
 
-.fc-eduevent-item:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-}
-
-.fc-event-registered {
+.calendar-surface .fc .fc-event.fc-eduevent-item.fc-event-registered,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item.fc-event-registered {
+    --fc-event-bg-color: var(--success-bg);
+    --fc-event-border-color: #86efac;
     background-color: var(--success-bg);
     border-color: #86efac;
-    border-left: 3px solid var(--success);
-    color: var(--text);
+    border-left: 4px solid var(--success);
 }
 
-.fc-event-organizer {
+.calendar-surface .fc .fc-event.fc-eduevent-item.fc-event-organizer,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item.fc-event-organizer {
+    --fc-event-bg-color: #eff6ff;
+    --fc-event-border-color: #bfdbfe;
     background-color: #eff6ff;
     border-color: #bfdbfe;
-    border-left: 3px solid var(--primary);
-    color: var(--text);
+    border-left: 4px solid var(--primary);
 }
 
-.fc-event-conflict-time {
+.calendar-surface .fc .fc-event.fc-eduevent-item.fc-event-conflict-time,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item.fc-event-conflict-time {
+    --fc-event-bg-color: var(--warning-bg);
+    --fc-event-border-color: #fcd34d;
     background-color: var(--warning-bg);
     border-color: #fcd34d;
-    border-left: 3px solid var(--warning);
-    color: var(--text);
+    border-left: 4px solid var(--warning);
 }
 
-.fc-event-conflict-place {
+.calendar-surface .fc .fc-event.fc-eduevent-item.fc-event-conflict-place,
+.calendar-surface .fc .fc-daygrid-event.fc-eduevent-item.fc-event-conflict-place {
+    --fc-event-bg-color: var(--danger-bg);
+    --fc-event-border-color: #fca5a5;
     background-color: var(--danger-bg);
     border-color: #fca5a5;
-    border-left: 3px solid var(--danger);
-    color: var(--text);
+    border-left: 4px solid var(--danger);
+}
+
+.calendar-surface .fc .fc-event.fc-eduevent-item:hover {
+    filter: brightness(0.97);
+}
+
+.calendar-surface .fc .fc-event.fc-eduevent-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .fc-eduevent-content {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     overflow: hidden;
+    color: var(--text);
 }
 
 .fc-eduevent-title {
@@ -118,23 +139,26 @@
     line-height: 1.3;
     color: var(--text);
     white-space: normal;
+    word-break: break-word;
 }
 
 .fc-eduevent-time {
-    color: var(--text-muted);
-    font-weight: 500;
+    color: var(--text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
 
 .fc-eduevent-badges {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    margin-top: 2px;
+    margin-top: 1px;
 }
 
-/* Etykiety tekstowe statusów i konfliktów (dostępność WCAG) */
+/* Etykiety tekstowe statusów i konfliktów */
 .cal-pill {
-    font-size: 0.7rem;
+    display: inline-block;
+    font-size: 0.68rem;
     font-weight: 700;
     line-height: 1.3;
     padding: 1px 6px;
@@ -142,30 +166,34 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
 }
 
 .cal-pill-org {
     color: var(--primary);
     border-color: #bfdbfe;
-    background: #eff6ff;
+    background: var(--surface);
 }
 
 .cal-pill-reg {
     color: var(--success);
     border-color: #86efac;
-    background: var(--success-bg);
+    background: var(--surface);
 }
 
 .cal-pill-warn {
     color: var(--warning);
     border-color: #fcd34d;
-    background: var(--warning-bg);
+    background: var(--surface);
 }
 
 .cal-pill-danger {
     color: var(--danger);
     border-color: #fca5a5;
-    background: var(--danger-bg);
+    background: var(--surface);
 }
 
 /* Rozszerzenia dla widoku harmonogramu (uzupełniające .stat-card i .event-card) */

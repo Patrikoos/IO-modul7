@@ -96,6 +96,7 @@ export function CalendarPage({ user, onUnauthorized }) {
                     typWidoku={typWidoku}
                     onSelectPozycja={setSelectedPozycja}
                     onDateChange={setDataOdniesienia}
+                    dataOdniesienia={dataOdniesienia}
                 />
             )}
 
