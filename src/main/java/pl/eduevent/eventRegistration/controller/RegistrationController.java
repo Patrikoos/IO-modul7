@@ -1,10 +1,12 @@
 package pl.eduevent.eventRegistration.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pl.eduevent.eventRegistration.api.RegistrationListResponse;
 import pl.eduevent.eventRegistration.api.RegistrationResponse;
 import pl.eduevent.eventRegistration.domain.RegistrationStatus;
+import pl.eduevent.eventRegistration.exception.RegistrationNotFoundException;
 import pl.eduevent.eventRegistration.service.RegistrationService;
 
 import java.util.UUID;
@@ -32,8 +34,13 @@ public class RegistrationController {
     }
     
     @GetMapping("/me")
-    public RegistrationResponse getCurrentUserRegistration(@PathVariable("eventId") UUID eventId) {
-        return registrationService.getCurrentUserRegistration(eventId);
+    public ResponseEntity<RegistrationResponse> getCurrentUserRegistration(
+            @PathVariable("eventId") UUID eventId) {
+        try {
+            return ResponseEntity.ok(registrationService.getCurrentUserRegistration(eventId));
+        } catch (RegistrationNotFoundException ex) {
+            return ResponseEntity.noContent().build();
+        }
     }
     
     @GetMapping
