@@ -10,15 +10,11 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@fullcalendar/core": "^6.1.22",
-    "@fullcalendar/daygrid": "^6.1.22",
-    "@fullcalendar/interaction": "^6.1.22",
-    "@fullcalendar/list": "^6.1.22",
     "@fullcalendar/react": "^7.1.5",
-    "@fullcalendar/timegrid": "^6.1.22",
     "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

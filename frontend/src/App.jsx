@@ -10,9 +10,10 @@ import LoginPage from './pages/LoginPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
-import './calendar.css';
 import { CalendarPage } from './pages/CalendarPage.jsx';
 import { SchedulePage } from './pages/SchedulePage.jsx';
+import './calendar.css';
+
 
 export default function App() {
   return (
