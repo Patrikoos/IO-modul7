@@ -5,6 +5,7 @@ import StatusBadge from '../components/StatusBadge.jsx';
 import EventFormModal from '../components/EventFormModal.jsx';
 import EventDetailsModal from '../components/EventDetailsModal.jsx';
 import { filterCatalog } from './catalogFilters.js';
+import RegistrationActions from '../components/EventRegistrationActions.jsx';
 
 const STATUS_FILTERS = [
   { key: 'ALL', label: 'Wszystkie' },
@@ -397,6 +398,9 @@ export default function EventsPage({ publicCatalog = false }) {
                       </button>
                     )}
                   </div>
+                  {publicCatalog && (
+                      <RegistrationActions event={ev} onChanged={loadData} />
+                  )}
                 </article>
               );
             })}

@@ -6,6 +6,7 @@ EduEvent wspiera organizację akademickich wydarzeń edukacyjnych i naukowych. M
 |---|---|---|
 | 1 — Użytkownicy i autoryzacja | Rejestracja, logowanie, wylogowanie, profil, zmiana loginu i hasła oraz zarządzanie rolami | [`pl.eduevent.users`](src/main/java/pl/eduevent/users/) |
 | 2 — Zarządzanie wydarzeniami | Kategorie, tworzenie i edycja wydarzeń, publikacja, archiwizacja oraz usuwanie | [`pl.eduevent.event`](src/main/java/pl/eduevent/event/) |
+| 4 — Zapisy uczestników | Rejestracja na wydarzenia, anulowanie, lista rezerwowa i automatyczne przesuwanie z listy rezerwowej do głównej | [`pl.eduevent.eventRegistration`](src/main/java/pl/eduevent/eventRegistration/)|
 
 Moduł 1 wydaje identyfikator sesji i przy każdym żądaniu uwierzytelnionym weryfikuje sesję oraz bieżącą rolę. Moduł 2 korzysta z tej samej tożsamości i sprawdza uprawnienia do konkretnego wydarzenia. Wyłączenie konta unieważnia jego sesje. Po ponownej aktywacji użytkownik loguje się od nowa.
 
@@ -71,7 +72,7 @@ Operacje chronione w obu modułach używają nagłówka `Authorization: Bearer <
 |---|---|---|
 | 1 | `/api/v1/auth` — rejestracja, logowanie i wylogowanie. `/api/v1/users/me` — profil, login i hasło. `/api/v1/admin/users` — lista, tworzenie i usuwanie kont, zmiana ról i loginów oraz reset haseł. | `IAuth` — sesje i uwierzytelnianie. `IUserProfile` — profile, administracja kontami i dane kontaktowe. [Przewodnik integracyjny](docs/MODULE_1_INTEGRATION_GUIDE.md) |
 | 2 | `GET /api/categories` — kategorie. `POST /api/events` — utworzenie. `GET /api/events/my` — własne wydarzenia. `GET`, `PUT` i `DELETE /api/events/{id}` — szczegóły, edycja i usunięcie. `PATCH /api/events/{id}/publish` i `PATCH /api/events/{id}/archive` — zmiana stanu. | Odczyt wydarzenia po UUID i listowanie opublikowanych wydarzeń, także według zakresu dat. [`EventModuleApi`](src/main/java/pl/eduevent/event/api/EventModuleApi.java) |
-
+| 4 | `POST /api/events/{eventId}/registrations` - utworzenie rejestracji na wydarzenie, `GET /api/events/{eventId}/registrations` - odczyt listy rezerwacji, `DELETE GET /api/events/{eventId}/registrations/me` - zrezygnowanie z rejestracji na wydarzenie, `GET /api/events/{eventId}/registrations/me` - odczyt aktualnej rezerwacji na wydarzenie. | Sprawdzenie czy uczestnik jest zapisany na wydarzenie, odczyt kolejki głównej na wydarzenie oraz odczyt kolejki rezerwowej. [`IEventRegistration`](src/main/java/pl/eduevent/eventRegistration/api/IEventRegistration.java) |
 Kategorie oraz szczegóły opublikowanych i zarchiwizowanych wydarzeń są publiczne. Wgląd w szkic i zarządzanie istniejącym wydarzeniem wymagają roli organizatora będącego jego właścicielem lub roli administratora. Publikacja dotyczy szkiców, a archiwizacja opublikowanych wydarzeń.
 
 Dokumentacja HTTP jest dostępna po uruchomieniu backendu w [Swagger UI](http://localhost:8080/swagger-ui.html). Moduł 1 ma też [wersjonowany kontrakt OpenAPI](src/main/resources/static/openapi/module-1.yaml), serwowany pod `/openapi/module-1.yaml`.
@@ -99,6 +100,8 @@ Na bazie IO z oryginalną historią Flyway V1/V2 zostaną zastosowane V3 i V4. P
 
 ## Autorzy
 
+- Rafał Janiak (moduł 4 - Zapisy uczestników i lista rezerwowa)
+- Natalia Pałczyńska (moduł 4 - Zapisy uczestników i lista rezerwowa)
 - Piotr Matuszczyk
 - Mateusz Krupa
 

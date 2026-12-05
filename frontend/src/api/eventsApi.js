@@ -95,7 +95,17 @@ export function createEventsApi(
     deleteEvent: (id) =>
       request(`/events/${id}`, {
         method: 'DELETE'
-      })
+      }),
+    getMyRegistration: (eventId) =>
+        request(`/events/${eventId}/registrations/me`),
+    registerForEvent: (eventId) =>
+        request(`/events/${eventId}/registrations`, {
+          method: 'POST'
+        }),
+    cancelRegistration: (eventId) =>
+        request(`/events/${eventId}/registrations/me`, {
+          method: 'DELETE'
+        }),
   };
 }
 
