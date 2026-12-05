@@ -22,6 +22,7 @@ import pl.eduevent.calendar.domain.TypWidoku;
 import pl.eduevent.calendar.domain.WidokKalendarza;
 import pl.eduevent.calendar.integration.IUzytkownicyClient;
 import pl.eduevent.calendar.integration.IWydarzeniaClient;
+import pl.eduevent.users.api.Role;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +37,9 @@ public class KalendarzService {
         LocalDate[] zakres = obliczZakresDat(typ, ref);
 
         KontekstUzytkownikaDTO kontekst = filtr.getUzytkownikId() != null
-                ? uzytkownicyClient.pobierzKontekstUzytkownika(filtr.getUzytkownikId())
+                ? uzytkownicyClient.pobierzKontekstUzytkownika(
+                filtr.getUzytkownikId(),
+                filtr.getRolaModuluUzytkownikow())
                 : KontekstUzytkownikaDTO.gosc();
 
         boolean tylkoPubliczne = kontekst.getRola() == RolaUzytkownika.GOSC
@@ -70,12 +73,12 @@ public class KalendarzService {
         return widok;
     }
 
-    public Harmonogram zbudujHarmonogram(UUID uzytkownikId, LocalDate dataOd, LocalDate dataDo) {
-        if (uzytkownikId == null) {
+    public Harmonogram zbudujHarmonogram(UUID uzytkownikId, Role rolaModulu1, LocalDate dataOd, LocalDate dataDo) {
+        if (uzytkownikId == null || rolaModulu1 == null) {
             throw new AccessDeniedException("Gość nie ma dostępu do widoku harmonogramu.");
         }
 
-        KontekstUzytkownikaDTO kontekst = uzytkownicyClient.pobierzKontekstUzytkownika(uzytkownikId);
+        KontekstUzytkownikaDTO kontekst = uzytkownicyClient.pobierzKontekstUzytkownika(uzytkownikId, rolaModulu1);
         if (kontekst.getRola() == RolaUzytkownika.GOSC) {
             throw new AccessDeniedException("Gość nie ma dostępu do widoku harmonogramu.");
         }

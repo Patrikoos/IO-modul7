@@ -16,7 +16,9 @@ import pl.eduevent.calendar.domain.Harmonogram;
 import pl.eduevent.calendar.domain.TypWidoku;
 import pl.eduevent.calendar.domain.WidokKalendarza;
 import pl.eduevent.calendar.service.KalendarzService;
+import pl.eduevent.users.api.AuthenticatedUserDto;
 import pl.eduevent.users.api.IAuth;
+import pl.eduevent.users.api.InvalidSessionException;
 
 @RestController
 @RequestMapping("/api")
@@ -33,13 +35,14 @@ public class KalendarzController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataOdniesienia,
             @RequestParam(defaultValue = "false") boolean tylkoMoje) {
 
-        UUID uzytkownikId = wyciagnijIdUzytkownikaLubNull(authHeader);
+        AuthenticatedUserDto authUser = uwierzytelnijOpcjonalnie(authHeader);
 
         FiltrKalendarzaDTO filtr = new FiltrKalendarzaDTO();
         filtr.setTypWidoku(typWidoku);
         filtr.setDataOdniesienia(dataOdniesienia);
-        filtr.setTylkoMoje(uzytkownikId != null && tylkoMoje);
-        filtr.setUzytkownikId(uzytkownikId);
+        filtr.setTylkoMoje(authUser != null && tylkoMoje);
+        filtr.setUzytkownikId(authUser != null ? authUser.id() : null);
+        filtr.setRolaModuluUzytkownikow(authUser != null ? authUser.role() : null);
 
         return ResponseEntity.ok(kalendarzService.zbudujKalendarz(filtr));
     }
@@ -50,21 +53,29 @@ public class KalendarzController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataOd,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataDo) {
 
-        UUID uzytkownikId = wyciagnijIdUzytkownikaLubNull(authHeader);
-        if (uzytkownikId == null) {
+        AuthenticatedUserDto authUser = uwierzytelnijOpcjonalnie(authHeader);
+        if (authUser == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wymagane logowanie do widoku harmonogramu.");
         }
 
-        return ResponseEntity.ok(kalendarzService.zbudujHarmonogram(uzytkownikId, dataOd, dataDo));
+        return ResponseEntity.ok(
+                kalendarzService.zbudujHarmonogram(authUser.id(), authUser.role(), dataOd, dataDo)
+        );
     }
 
-    private UUID wyciagnijIdUzytkownikaLubNull(String authHeader) {
+    private AuthenticatedUserDto uwierzytelnijOpcjonalnie(String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             return null;
         }
         String sessionId = authHeader.substring(7).trim();
-        return authService.validateSession(sessionId)
-                .map(session -> session.userId())
-                .orElse(null);
+        if (sessionId.isEmpty()) {
+            return null;
+        }
+
+        try {
+            return authService.validateSession(UUID.fromString(sessionId));
+        } catch (IllegalArgumentException | InvalidSessionException ex) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Nieprawidłowa lub wygasła sesja.", ex);
+        }
     }
 }
