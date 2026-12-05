@@ -26,6 +26,24 @@ eduevent:
     stub-auth: false
   users:
     session-ttl: ${SESSION_TTL:PT24H}
+  notifications:
+    reminders:
+      enabled: ${NOTIFICATION_REMINDERS_ENABLED:true}
+      # Codziennie o 8:00 przypomnienia o wydarzeniach z następnego dnia.
+      cron: ${NOTIFICATION_REMINDERS_CRON:0 0 8 * * *}
+    email:
+      enabled: ${NOTIFICATION_EMAIL_ENABLED:true}
+      from: ${MAIL_FROM:EduEvent <noreply@eduevent.local>}
+      # Adres frontendu używany w linku w stopce e-maila.
+      app-url: ${APP_URL:http://localhost:5173}
+      # Bez MAIL_HOST e-maile trafiają tylko do logu (LoggingEmailClient).
+      smtp:
+        host: ${MAIL_HOST:}
+        port: ${MAIL_PORT:587}
+        username: ${MAIL_USERNAME:}
+        password: ${MAIL_PASSWORD:}
+        auth: ${MAIL_SMTP_AUTH:true}
+        starttls: ${MAIL_SMTP_STARTTLS:true}
 
 server:
   port: ${SERVER_PORT:8080}
