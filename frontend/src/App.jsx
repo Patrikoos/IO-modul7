@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './auth/AuthProvider.jsx';
 import { navigate, useHashRoute } from './auth/navigation.js';
 import RoleBadge from './components/RoleBadge.jsx';
 import AdminPage from './pages/AdminPage.jsx';
+import AttendancePage from './pages/AttendancePage.jsx';
 import EventsPage from './pages/EventsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
@@ -18,7 +19,11 @@ export default function App() {
 
 function Shell() {
   const auth = useAuth();
-  const route = useHashRoute();
+  const routeLocation = useHashRoute();
+  const queryIndex = routeLocation.indexOf('?');
+  const route = queryIndex < 0 ? routeLocation : routeLocation.slice(0, queryIndex);
+  const routeQuery = queryIndex < 0 ? '' : routeLocation.slice(queryIndex + 1);
+  const attendanceToken = new URLSearchParams(routeQuery).get('token') || '';
   const [logoutError, setLogoutError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -49,7 +54,7 @@ function Shell() {
   const isAdmin = auth.profile?.role === 'ADMIN';
   const canManageEvents = isAdmin || auth.profile?.role === 'ORGANIZER';
   const isCatalog = route === 'catalog' || (route === 'events' && !canManageEvents);
-  const isProfile = !isCatalog && !['admin', 'events'].includes(route);
+  const isProfile = !isCatalog && !['admin', 'events', 'attendance'].includes(route);
 
   // Po zalogowaniu ekrany gościa nie mają sensu: adres przechodzi na profil.
   const onGuestRoute = ['', 'login', 'register'].includes(route);
@@ -60,7 +65,7 @@ function Shell() {
   // Przed wejściem do widoku zależnego od roli pobieramy aktualną rolę z serwera.
   const { status, refreshProfile } = auth;
   useEffect(() => {
-    if (status === 'authenticated' && ['admin', 'events'].includes(route)) {
+    if (status === 'authenticated' && ['admin', 'events', 'attendance'].includes(route)) {
       refreshProfile().catch(() => {});
     }
   }, [status, route, refreshProfile]);
@@ -77,7 +82,7 @@ function Shell() {
             </div>
           </div>
 
-          {auth.status === 'anonymous' && route !== 'login' && route !== 'register' && (
+          {auth.status === 'anonymous' && !['login', 'register', 'attendance'].includes(route) && (
             <a className="btn btn-secondary" href="#/login">Zaloguj się / Zarejestruj się</a>
           )}
           {auth.status === 'authenticated' && (
@@ -129,6 +134,10 @@ function Shell() {
             <RegisterPage onRegistered={handleRegistered} />
           ) : route === 'login' ? (
             <LoginPage />
+          ) : route === 'attendance' ? (
+            <LoginPage description={attendanceToken
+              ? 'Zaloguj się, aby potwierdzić obecność zeskanowanym kodem. Potwierdzenie wyśle się automatycznie po zalogowaniu.'
+              : 'Zaloguj się, aby zobaczyć swoją historię obecności.'} />
           ) : (
             <EventsPage publicCatalog />
           ))}
@@ -165,6 +174,13 @@ function Shell() {
                 >
                   Wydarzenia
                 </a>
+                <a
+                  href="#/attendance"
+                  className={`tab ${route === 'attendance' ? 'tab-active' : ''}`}
+                  aria-current={route === 'attendance' ? 'page' : undefined}
+                >
+                  Obecność
+                </a>
                 {canManageEvents && (
                   <a
                     href="#/events"
@@ -188,6 +204,8 @@ function Shell() {
 
             {isCatalog ? (
               <EventsPage key="catalog" publicCatalog />
+            ) : route === 'attendance' ? (
+              <AttendancePage confirmationToken={attendanceToken} />
             ) : route === 'events' ? (
               <EventsPage key="manage" />
             ) : route === 'admin' ? (
