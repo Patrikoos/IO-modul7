@@ -43,7 +43,8 @@ Build z `dist/` serwuj pod tym samym origin co `/api`, np. przez reverse proxy.
 | `#/events` | Rola `ORGANIZER` lub `ADMIN` | Lista własnych wydarzeń, tworzenie, edycja, publikacja, archiwizacja i usuwanie |
 | `#/catalog` | Każda rola | Katalog opublikowanych wydarzeń, szczegóły, wyszukiwanie, filtrowanie i sortowanie |
 | `#/attendance` | Zalogowany użytkownik; organizator lub administrator zarządza wydarzeniami, których jest właścicielem | Historia obecności, lista uczestników, ręczna zmiana statusu i statystyki frekwencji |
-
+| `#/calendar` | Każda rola | Kalendarz wydarzeń (widok dzienny, tygodniowy i miesięczny), filtr „Tylko moje zapisane”, oznaczenia ról i konfliktów oraz szczegóły wydarzenia |
+| `#/schedule` | Zalogowany (`PARTICIPANT`, `ORGANIZER`, `ADMIN`) | Chronologiczny harmonogram w wybranym zakresie dat (`dataOd`–`dataDo`), statystyki oraz alerty konfliktów terminu i miejsca |
 Ukrywanie widoków służy wyłącznie interfejsowi — o dostępie decyduje backend.
 
 ## Sesja
