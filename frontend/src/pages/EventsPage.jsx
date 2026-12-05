@@ -37,8 +37,8 @@ export default function EventsPage({ publicCatalog = false }) {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [registrationsEvent, setRegistrationsEvent] = useState(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setError('');
     try {
       const [eventsData, categoriesData] = await Promise.all([
@@ -51,13 +51,25 @@ export default function EventsPage({ publicCatalog = false }) {
     } catch (err) {
       setError(err.message || 'Nie udało się pobrać danych z backendu.');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [eventsApi, publicCatalog]);
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+    if (publicCatalog) return undefined;
+
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') loadData(false);
+    };
+    const intervalId = window.setInterval(refreshIfVisible, 30000);
+    window.addEventListener('focus', refreshIfVisible);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshIfVisible);
+    };
+  }, [loadData, publicCatalog]);
 
   const showFeedback = (msg) => {
     setFeedback(msg);
