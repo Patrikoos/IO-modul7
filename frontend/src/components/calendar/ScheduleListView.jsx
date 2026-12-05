@@ -89,8 +89,8 @@ export function ScheduleListView({ pozycje = [], onSelectPozycja }) {
 
                                     <h3>{wydarzenie.tytul}</h3>
 
-                                    <div className="event-meta">
-                                        <div>
+                                    <ul className="event-meta">
+                                        <li>
                                             Godzina:{' '}
                                             <strong>
                                                 {start.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
@@ -98,11 +98,11 @@ export function ScheduleListView({ pozycje = [], onSelectPozycja }) {
                                                 {end.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}
                                             </strong>{' '}
                                             ({wydarzenie.czasTrwaniaMin} min)
-                                        </div>
-                                        <div>
+                                        </li>
+                                        <li>
                                             Miejsce: <strong>{wydarzenie.lokalizacja || 'Nie określono'}</strong>
-                                        </div>
-                                    </div>
+                                        </li>
+                                    </ul>
 
                                     <div className="action-group">
                                         <button
