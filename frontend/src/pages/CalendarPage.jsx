@@ -54,6 +54,7 @@ export function CalendarPage({ user, onUnauthorized }) {
 
     return (
         <div className="container main-content">
+            <h1>Kalendarz</h1>
             <div className="toolbar">
                 <div className="tabs" role="tablist" aria-label="Tryb widoku kalendarza">
                     {TABS.map((tab) => (

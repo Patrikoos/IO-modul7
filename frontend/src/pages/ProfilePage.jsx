@@ -29,7 +29,7 @@ export default function ProfilePage() {
           {feedback}
         </div>
       )}
-
+      <h1>Mój profil</h1>
       <section className="event-card">
         <div className="panel-header">
           <div className="details-title-wrap">

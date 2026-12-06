@@ -119,6 +119,7 @@ export default function AdminPage() {
 
   return (
     <>
+      <h1>Administracja</h1>
       <div className="toolbar">
         <div className="tabs" aria-label="Administracja kontami">
           <button type="button" className={`tab ${panel === 'list' ? 'tab-active' : ''}`}
