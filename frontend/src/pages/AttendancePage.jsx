@@ -180,7 +180,7 @@ export default function AttendancePage({ confirmationToken = '' }) {
     setFeedback('');
     try {
       const qr = await attendanceApi.generateQrCode(selectedEventId, `${expiresAt}:00`);
-      setQrCodes((current) => [...current, qr]);
+      setQrCodes((current) => [...current.filter((existingQr) => existingQr.eventID !== qr.eventID), qr]);
       setFeedback('Wygenerowano kod QR. Po zeskanowaniu otworzy się strona, która automatycznie potwierdzi obecność.');
     } catch (err) {
       setError(err.message || 'Nie udało się wygenerować kodu QR.');
