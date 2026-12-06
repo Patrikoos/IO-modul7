@@ -7,6 +7,7 @@ const FOCUSABLE =
 export default function Modal({ title, onClose, children }) {
   const titleId = useId();
   const dialogRef = useRef(null);
+  const startedOnBackdrop = useRef(false);
 
   // Fokus trafia do pierwszego pola okna, a po zamknięciu wraca do elementu, który je
   // otworzył. Ustawiany w efekcie (nie autoFocus), bo StrictMode ponawia efekty.
@@ -43,7 +44,20 @@ export default function Modal({ title, onClose, children }) {
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div
+      className="modal-backdrop"
+      onPointerDown={(e) => {
+        startedOnBackdrop.current = e.target === e.currentTarget;
+      }}
+      onPointerCancel={() => {
+        startedOnBackdrop.current = false;
+      }}
+      onClick={(e) => {
+        const clickedBackdrop = startedOnBackdrop.current && e.target === e.currentTarget;
+        startedOnBackdrop.current = false;
+        if (clickedBackdrop) onClose();
+      }}
+    >
       <div
         ref={dialogRef}
         className="modal modal-narrow"

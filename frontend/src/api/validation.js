@@ -2,20 +2,20 @@
 // Backend zwraca przy 400 jeden komunikat bez nazwy pola i pozostaje źródłem prawdy.
 // shortcut: trim() usuwa nieco inny zestaw białych znaków niż Java strip() (np. NBSP); serwer i tak waliduje ponownie.
 
-const LOGIN = /^[a-zA-Z0-9._-]{3,64}$/;
+const LOGIN = /^[a-zA-Z0-9._-]{3,50}$/;
 const ATOM = "[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+";
 const LABEL = '[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?';
 const EMAIL = new RegExp(`^${ATOM}(?:\\.${ATOM})*@${LABEL}(?:\\.${LABEL})+$`);
-const ONLY_SPACES = /^[\p{Zs}\p{Zl}\p{Zp}]*$/u;
-const ISO_CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
-const MAX_PASSWORD_LENGTH = 128;
+const NAME = /^\p{L}{3,50}$/u;
+const MAX_NEW_PASSWORD_LENGTH = 32;
+const BCRYPT_LIMIT = 72;
 
 const codePoints = (value) => [...value].length;
 
 export function validateLogin(value) {
   return LOGIN.test(value.trim())
     ? ''
-    : 'Login: 3–64 znaki — litery ASCII, cyfry, kropki, myślniki lub podkreślenia.';
+    : 'Minimum 3, a maksimum 50 znaków.';
 }
 
 export function validateEmail(value) {
@@ -27,29 +27,34 @@ export function validateEmail(value) {
 }
 
 export function validateName(value) {
-  const name = value.trim();
-  if (ONLY_SPACES.test(name)) return 'To pole jest wymagane.';
-  if (codePoints(name) > 100) return 'Maksymalnie 100 znaków.';
-  if (ISO_CONTROL.test(name) || !name.isWellFormed()) {
-    return 'Pole zawiera niedozwolone znaki.';
-  }
-  return '';
+  return NAME.test(value.trim().normalize('NFC'))
+    ? ''
+    : 'Imię i nazwisko muszą mieć min 3 a maksimum 50 liter.';
 }
 
-// Hasło podawane przy logowaniu lub jako obecne hasło: bez minimum długości.
-export function validateExistingPassword(value) {
+function validatePasswordCharacters(value) {
   if (!value) return 'Podaj hasło.';
   if (value.includes('\u0000') || !value.isWellFormed()) {
     return 'Hasło zawiera niedozwolone znaki.';
   }
-  if (codePoints(value) > MAX_PASSWORD_LENGTH) return 'Hasło może mieć najwyżej 128 znaków.';
   return '';
 }
 
+function validateBcryptLength(value) {
+  return new TextEncoder().encode(value).length > BCRYPT_LIMIT
+    ? 'Hasło jest za długie. Wybierz krótsze hasło.'
+    : '';
+}
+
+export function validateExistingPassword(value) {
+  return validatePasswordCharacters(value) || validateBcryptLength(value);
+}
+
 export function validateNewPassword(value) {
-  return validateExistingPassword(value)
-    || (codePoints(value) < 8 ? 'Hasło musi mieć co najmniej 8 znaków.' : '')
-    || (new TextEncoder().encode(value).length > 72 ? 'Hasło jest za długie.' : '');
+  const length = codePoints(value);
+  return validatePasswordCharacters(value)
+    || (length < 8 || length > MAX_NEW_PASSWORD_LENGTH ? 'Hasło musi mieć od 8 do 32 znaków.' : '')
+    || validateBcryptLength(value);
 }
 
 // rules: { pole: (wartość) => komunikat | '' } → obiekt tylko z błędnymi polami

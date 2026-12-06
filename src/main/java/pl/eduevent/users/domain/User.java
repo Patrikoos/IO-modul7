@@ -17,17 +17,25 @@ public final class User {
 
     public User(UUID id, String login, String passwordHash, String firstName, String lastName,
                 String email, Role role) {
-        this(id, login, passwordHash, firstName, lastName, email, role, true);
+        this(id, UserValidation.login(login), passwordHash, UserValidation.name(firstName),
+                UserValidation.name(lastName), email, role, true);
     }
 
-    public User(UUID id, String login, String passwordHash, String firstName, String lastName,
+    private User(UUID id, String login, String passwordHash, String firstName, String lastName,
                 String email, Role role, boolean active) {
         this.id = Objects.requireNonNull(id);
         this.active = active;
-        changeLogin(login);
+        this.login = login;
         changePassword(passwordHash);
-        updateProfile(firstName, lastName, email);
+        this.firstName = Objects.requireNonNull(firstName);
+        this.lastName = Objects.requireNonNull(lastName);
+        this.email = UserValidation.email(email);
         changeRole(role);
+    }
+
+    public static User restore(UUID id, String login, String passwordHash, String firstName, String lastName,
+                               String email, Role role, boolean active) {
+        return new User(id, UserValidation.existingLogin(login), passwordHash, firstName, lastName, email, role, active);
     }
 
     public void changeLogin(String newLogin) {

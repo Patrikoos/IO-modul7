@@ -300,18 +300,24 @@ components:
     Login:
       type: string
       description: |
-        Po usunięciu skrajnych białych znaków 3–64 litery ASCII, cyfry,
+        Po usunięciu skrajnych białych znaków od 3 do 64 znaków. Dozwolone są litery A–Z, cyfry,
+        kropki, myślniki lub podkreślenia. Serwer zapisuje małe litery.
+      examples: [anna.nowak]
+    NewLogin:
+      type: string
+      description: |
+        Po usunięciu skrajnych białych znaków od 3 do 50 znaków. Dozwolone są litery A–Z, cyfry,
         kropki, myślniki lub podkreślenia. Serwer zapisuje małe litery.
       examples: [anna.nowak]
     Name:
       type: string
-      description: Po usunięciu skrajnych białych znaków 1–100 znaków Unicode. Wartość musi zawierać treść i nie może zawierać znaków sterujących.
+      description: Przy zapisie wpisz od 3 do 50 liter. Polskie litery są dozwolone. Spacje na początku i końcu są pomijane.
       examples: [Żaneta]
     Email:
       type: string
       description: |
         Serwer usuwa skrajne białe znaki i zamienia litery na małe.
-        Wymagany adres ASCII do 254 znaków, z częścią lokalną do 64 znaków
+        Wymagany adres do 254 znaków, z częścią przed znakiem @ do 64 znaków
         i domeną złożoną z co najmniej dwóch członów.
       examples: [anna.nowak@example.org]
     NewPassword:
@@ -319,22 +325,22 @@ components:
       format: password
       writeOnly: true
       minLength: 8
-      maxLength: 72
+      maxLength: 32
       description: |
-        Minimum 8 znaków Unicode i maksimum 72 bajty UTF-8. Serwer zachowuje
-        spacje i wielkość liter. Niedozwolone są znak NUL i niesparowane surogaty.
+        Od 8 do 32 znaków. Serwer zachowuje spacje i wielkość liter.
+        Jeśli hasło zawiera wiele znaków specjalnych lub emoji, może być konieczne jego skrócenie.
     ExistingPassword:
       type: string
       format: password
       writeOnly: true
-      maxLength: 128
+      maxLength: 72
       description: Dotychczasowe hasło w oryginalnym brzmieniu.
     RegisterRequest:
       type: object
       additionalProperties: false
       required: [login, password, firstName, lastName, email]
       properties:
-        login: { $ref: '#/components/schemas/Login' }
+        login: { $ref: '#/components/schemas/NewLogin' }
         password: { $ref: '#/components/schemas/NewPassword' }
         firstName: { $ref: '#/components/schemas/Name' }
         lastName: { $ref: '#/components/schemas/Name' }
@@ -372,7 +378,7 @@ components:
       additionalProperties: false
       required: [newLogin]
       properties:
-        newLogin: { $ref: '#/components/schemas/Login' }
+        newLogin: { $ref: '#/components/schemas/NewLogin' }
       examples:
         - newLogin: anna.kowalska
     ChangePasswordRequest:

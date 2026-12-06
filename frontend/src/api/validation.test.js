@@ -16,7 +16,8 @@ test('login mirrors backend pattern', () => {
   ok(validateLogin('Anna.Nowak'));
   ok(validateLogin('  a_b-c  '));
   bad(validateLogin('ab'));
-  bad(validateLogin('a'.repeat(65)));
+  ok(validateLogin('a'.repeat(50)));
+  assert.equal(validateLogin('a'.repeat(51)), 'Minimum 3, a maksimum 50 znaków.');
   bad(validateLogin('anna nowak'));
   bad(validateLogin('żaneta'));
 });
@@ -31,10 +32,16 @@ test('email mirrors backend pattern', () => {
   bad(validateEmail(''));
 });
 
-test('names count code points and reject control characters', () => {
+test('names contain 3 to 50 letters, including Polish letters', () => {
   ok(validateName('Żaneta'));
-  ok(validateName('😀'.repeat(100)));
-  bad(validateName('😀'.repeat(101)));
+  ok(validateName('  Żak  '));
+  bad(validateName('  Li  '));
+  ok(validateName('𠮷'.repeat(50)));
+  bad(validateName('𠮷'.repeat(51)));
+  bad(validateName('Ann4'));
+  bad(validateName('Anna-Maria'));
+  bad(validateName('Anna Maria'));
+  bad(validateName('Anna😀'));
   bad(validateName('   '));
   bad(validateName('An\u0007na'));
   bad(validateName('An\ud800na'));
@@ -42,6 +49,8 @@ test('names count code points and reject control characters', () => {
 
 test('new password: at least 8 code points and at most 72 UTF-8 bytes', () => {
   ok(validateNewPassword('a'.repeat(8)));
+  ok(validateNewPassword('a'.repeat(32)));
+  bad(validateNewPassword('a'.repeat(33)));
   ok(validateNewPassword('😀'.repeat(18)));
   bad(validateNewPassword('a'.repeat(7)));
   bad(validateNewPassword('😀'.repeat(19)));
@@ -52,8 +61,8 @@ test('new password: at least 8 code points and at most 72 UTF-8 bytes', () => {
 test('existing password has no minimum length', () => {
   ok(validateExistingPassword('x'));
   bad(validateExistingPassword(''));
-  ok(validateExistingPassword('ż'.repeat(128)));
-  bad(validateExistingPassword('ż'.repeat(129)));
+  ok(validateExistingPassword('ż'.repeat(36)));
+  bad(validateExistingPassword('ż'.repeat(37)));
 });
 
 test('collectErrors keeps only failing fields', () => {
