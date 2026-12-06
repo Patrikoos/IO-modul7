@@ -653,7 +653,8 @@ body {
 
 .attendance-event-list {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
   max-height: 360px;
   overflow-y: auto;
   padding: 2px 6px 2px 2px;
@@ -661,11 +662,16 @@ body {
 
 .attendance-event-option {
   display: grid;
-  grid-template-columns: minmax(145px, 0.7fr) minmax(0, 2fr) auto;
-  align-items: center;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "date selection"
+    "details details";
+  align-content: start;
+  align-items: start;
+  gap: 12px;
   width: 100%;
-  padding: 14px 16px;
+  min-height: 148px;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -673,12 +679,16 @@ body {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .attendance-event-option:hover,
 .attendance-event-option-selected {
   border-color: var(--primary);
+}
+
+.attendance-event-option:hover {
+  transform: translateY(-1px);
 }
 
 .attendance-event-option-selected {
@@ -691,20 +701,29 @@ body {
 }
 
 .attendance-event-date {
+  grid-area: date;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--bg);
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
 }
 
 .attendance-event-details {
+  grid-area: details;
   display: flex;
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
 }
 
 .attendance-event-title {
+  font-size: 1.05rem;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -714,6 +733,11 @@ body {
 }
 
 .attendance-event-selection {
+  grid-area: selection;
+  justify-self: end;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bg);
   color: var(--text-muted);
   font-size: 0.82rem;
   font-weight: 600;
@@ -721,18 +745,19 @@ body {
 }
 
 .attendance-event-selection-active {
+  background: #eff6ff;
   color: var(--primary);
 }
 
 @media (max-width: 640px) {
-  .attendance-event-option {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 12px;
-    padding: 12px;
+  .attendance-event-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .attendance-event-date {
-    grid-column: 1 / -1;
+  .attendance-event-option {
+    min-height: 0;
+    gap: 10px 12px;
+    padding: 14px;
   }
 }
 
