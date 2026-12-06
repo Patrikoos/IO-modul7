@@ -50,7 +50,7 @@ class CatalogDataProvidersTest {
 
         assertEquals(List.of(new EventData(
                 eventId, "Warsztaty", "Wprowadzenie do Javy",
-                LocalDateTime.of(date, time), "Sala 101", categoryId,
+                LocalDateTime.of(date, time), 60, "Sala 101", categoryId,
                 "Programowanie", organizerId, "Jan Kowalski", "PUBLISHED"
         )), results);
     }

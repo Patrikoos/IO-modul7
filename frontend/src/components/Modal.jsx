@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { shouldCloseOnBackdropClick } from './modalBackdrop.js';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
@@ -7,7 +8,14 @@ const FOCUSABLE =
 export default function Modal({ title, onClose, children }) {
   const titleId = useId();
   const dialogRef = useRef(null);
-  const startedOnBackdrop = useRef(false);
+  const pointerStartedOnBackdrop = useRef(false);
+  const pointerEndedOnBackdrop = useRef(false);
+
+  const handleBackdropClick = (e) => {
+    if (shouldCloseOnBackdropClick(e, pointerStartedOnBackdrop.current, pointerEndedOnBackdrop.current)) onClose();
+    pointerStartedOnBackdrop.current = false;
+    pointerEndedOnBackdrop.current = false;
+  };
 
   // Fokus trafia do pierwszego pola okna, a po zamknięciu wraca do elementu, który je
   // otworzył. Ustawiany w efekcie (nie autoFocus), bo StrictMode ponawia efekty.
@@ -46,17 +54,9 @@ export default function Modal({ title, onClose, children }) {
   return (
     <div
       className="modal-backdrop"
-      onPointerDown={(e) => {
-        startedOnBackdrop.current = e.target === e.currentTarget;
-      }}
-      onPointerCancel={() => {
-        startedOnBackdrop.current = false;
-      }}
-      onClick={(e) => {
-        const clickedBackdrop = startedOnBackdrop.current && e.target === e.currentTarget;
-        startedOnBackdrop.current = false;
-        if (clickedBackdrop) onClose();
-      }}
+      onPointerDown={(e) => { pointerStartedOnBackdrop.current = e.target === e.currentTarget; }}
+      onPointerUp={(e) => { pointerEndedOnBackdrop.current = e.target === e.currentTarget; }}
+      onClick={handleBackdropClick}
     >
       <div
         ref={dialogRef}

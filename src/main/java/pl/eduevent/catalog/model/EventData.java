@@ -15,6 +15,8 @@ public record EventData(
         String description,
         @Schema(description = "Data i godzina rozpoczęcia wydarzenia (ISO-8601)")
         LocalDateTime startTime,
+        @Schema(description = "Czas trwania wydarzenia w minutach")
+        Integer durationMinutes,
         @Schema(description = "Lokalizacja wydarzenia")
         String location,
         @Schema(description = "Identyfikator UUID kategorii")

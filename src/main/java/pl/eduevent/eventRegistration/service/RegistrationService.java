@@ -161,6 +161,12 @@ public class RegistrationService implements IEventRegistration {
             throw new RegistrationConflictException("Registration is not on the waiting list");
         }
 
+        long confirmedCount = registrationRepository.countByEventIdAndStatus(
+                eventId, RegistrationStatus.CONFIRMED);
+        if (confirmedCount >= event.getCapacity()) {
+            throw new RegistrationConflictException("Event is full");
+        }
+
         promote(registration);
         notificationService.notifyWaitlistPromoted(registration.getUserId(), eventId);
 
