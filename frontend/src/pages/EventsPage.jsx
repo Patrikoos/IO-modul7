@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import EventFormModal from '../components/EventFormModal.jsx';
 import EventDetailsModal from '../components/EventDetailsModal.jsx';
+import Modal from '../components/Modal.jsx';
 import { filterCatalog } from './catalogFilters.js';
 import RegistrationActions from '../components/EventRegistrationActions.jsx';
 import EventRegistrationsModal from '../components/EventRegistrationsModal.jsx';
@@ -35,6 +36,9 @@ export default function EventsPage({ publicCatalog = false }) {
   const [formOpen, setFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [registrationsEvent, setRegistrationsEvent] = useState(null);
 
   const loadData = useCallback(async (showLoading = true) => {
@@ -166,20 +170,27 @@ export default function EventsPage({ publicCatalog = false }) {
     }
   };
 
-  const handleDelete = async (ev) => {
-    const confirmed = window.confirm(
-      `Czy na pewno chcesz usunąć wydarzenie "${ev.title}"?`
-    );
-    if (!confirmed) return;
+  const handleDelete = (ev) => {
+    setDeleteError('');
+    setDeleteTarget(ev);
+  };
 
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleteSubmitting) return;
+    const eventToDelete = deleteTarget;
     setError('');
+    setDeleteError('');
+    setDeleteSubmitting(true);
     try {
-      await eventsApi.deleteEvent(ev.id);
-      showFeedback(`Usunięto wydarzenie "${ev.title}".`);
-      if (selectedEvent?.id === ev.id) setSelectedEvent(null);
+      await eventsApi.deleteEvent(eventToDelete.id);
+      showFeedback(`Usunięto wydarzenie "${eventToDelete.title}".`);
+      if (selectedEvent?.id === eventToDelete.id) setSelectedEvent(null);
+      setDeleteTarget(null);
       await loadData();
     } catch (err) {
-      setError(err.message);
+      setDeleteError(err.message || 'Nie udało się usunąć wydarzenia.');
+    } finally {
+      setDeleteSubmitting(false);
     }
   };
 
@@ -451,6 +462,39 @@ export default function EventsPage({ publicCatalog = false }) {
         onArchive={handleArchive}
         onDelete={handleDelete}
       />
+
+      {deleteTarget && <Modal
+        title="Potwierdź usunięcie wydarzenia"
+        onClose={() => {
+          if (!deleteSubmitting) {
+            setDeleteTarget(null);
+            setDeleteError('');
+          }
+        }}
+      >
+        <div className="modal-body">
+          <p>Czy na pewno chcesz usunąć wydarzenie „{deleteTarget.title}”? Tej operacji nie można cofnąć.</p>
+          {deleteError && <div className="alert alert-error" role="alert">{deleteError}</div>}
+        </div>
+        <div className="modal-footer">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setDeleteTarget(null)}
+            disabled={deleteSubmitting}
+          >
+            Anuluj
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={confirmDelete}
+            disabled={deleteSubmitting}
+          >
+            {deleteSubmitting ? 'Usuwanie…' : 'Usuń wydarzenie'}
+          </button>
+        </div>
+      </Modal>}
 
       {registrationsEvent && (
           <EventRegistrationsModal

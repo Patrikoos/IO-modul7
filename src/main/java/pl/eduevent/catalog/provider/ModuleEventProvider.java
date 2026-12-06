@@ -59,6 +59,7 @@ public class ModuleEventProvider implements EventProvider {
                 response.title(),
                 response.description(),
                 LocalDateTime.of(response.date(), response.time()),
+                response.durationMinutes(),
                 response.location(),
                 category == null ? null : category.id(),
                 category == null ? null : category.name(),

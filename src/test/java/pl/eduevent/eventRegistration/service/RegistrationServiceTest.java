@@ -341,7 +341,7 @@ public class RegistrationServiceTest {
     }
 
     @Test
-    void organizerPromotesWaitlistedParticipantEvenWhenEventIsFull() {
+    void organizerCannotPromoteWaitlistedParticipantWhenEventIsFull() {
         event.setOrganizerId(ORGANIZER_ID);
         setOrganizerId(ORGANIZER_ID);
         lockEvent();
@@ -349,12 +349,32 @@ public class RegistrationServiceTest {
         Registration waitlisted = registration(PARTICIPANT_ID, RegistrationStatus.WAITLIST);
         when(registrationRepository.findByEventIdAndUserId(EVENT_ID, PARTICIPANT_ID))
                 .thenReturn(Optional.of(waitlisted));
+        when(registrationRepository.countByEventIdAndStatus(EVENT_ID, RegistrationStatus.CONFIRMED))
+                .thenReturn(1L);
+
+        assertThatThrownBy(() -> registrationService.promoteFromWaitingList(EVENT_ID, PARTICIPANT_ID))
+                .isInstanceOf(RegistrationConflictException.class);
+
+        assertThat(waitlisted.getStatus()).isEqualTo(RegistrationStatus.WAITLIST);
+        verify(notificationService, never()).notifyWaitlistPromoted(any(), any());
+    }
+
+    @Test
+    void organizerPromotesWaitlistedParticipantWhenEventHasAvailableSpot() {
+        event.setOrganizerId(ORGANIZER_ID);
+        setOrganizerId(ORGANIZER_ID);
+        lockEvent();
+
+        Registration waitlisted = registration(PARTICIPANT_ID, RegistrationStatus.WAITLIST);
+        when(registrationRepository.findByEventIdAndUserId(EVENT_ID, PARTICIPANT_ID))
+                .thenReturn(Optional.of(waitlisted));
+        when(registrationRepository.countByEventIdAndStatus(EVENT_ID, RegistrationStatus.CONFIRMED))
+                .thenReturn(0L);
 
         RegistrationResponse response = registrationService.promoteFromWaitingList(EVENT_ID, PARTICIPANT_ID);
 
         assertThat(response.status()).isEqualTo(RegistrationStatus.CONFIRMED);
         assertThat(waitlisted.getStatus()).isEqualTo(RegistrationStatus.CONFIRMED);
-        verify(registrationRepository, never()).countByEventIdAndStatus(any(), any());
         verify(notificationService).notifyWaitlistPromoted(PARTICIPANT_ID, EVENT_ID);
     }
 
