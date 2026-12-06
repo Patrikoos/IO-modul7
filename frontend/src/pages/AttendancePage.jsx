@@ -242,19 +242,36 @@ export default function AttendancePage({ confirmationToken = '' }) {
         {eventsLoading ? <p className="attendance-muted">Pobieranie wydarzeń...</p> : events.length === 0 ? (
           <div className="empty-state attendance-empty">Nie masz wydarzeń, dla których można zarządzać obecnością.</div>
         ) : <>
-          <label className="form-group attendance-event-select" htmlFor="attendance-event">
-            Wydarzenie
-            <select id="attendance-event" value={selectedEventId} onChange={(event) => {
-              setSelectedEventId(event.target.value);
-            }}>
-              {events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}
-            </select>
-          </label>
-
-          {selectedEvent && <div className="attendance-event-meta">
-            <strong>{selectedEvent.title}</strong>
-            <span>{formatDate(`${selectedEvent.date || ''}T${selectedEvent.time || '00:00'}`)}</span>
-          </div>}
+          <div className="attendance-event-picker">
+            <div className="attendance-event-picker-heading">
+              <h3>Wybierz wydarzenie</h3>
+              <span className="attendance-muted">{events.length} {events.length === 1 ? 'wydarzenie' : 'wydarzeń'}</span>
+            </div>
+            <div className="attendance-event-list" role="group" aria-label="Wybierz wydarzenie do zarządzania obecnością">
+              {events.map((event) => {
+                const isSelected = event.id === selectedEventId;
+                return <button
+                  key={event.id}
+                  type="button"
+                  className={`attendance-event-option ${isSelected ? 'attendance-event-option-selected' : ''}`}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedEventId(event.id)}
+                >
+                  <span className="attendance-event-date">
+                    {formatDate(`${event.date || ''}T${event.time || '00:00'}`)}
+                  </span>
+                  <span className="attendance-event-details">
+                    <span className="category-tag">{event.category?.name || 'Wydarzenie'}</span>
+                    <strong className="attendance-event-title">{event.title}</strong>
+                    <span className="attendance-event-location">{event.location || 'Miejsce niepodane'}</span>
+                  </span>
+                  <span className={`attendance-event-selection ${isSelected ? 'attendance-event-selection-active' : ''}`}>
+                    {isSelected ? 'Wybrane' : 'Wybierz'}
+                  </span>
+                </button>;
+              })}
+            </div>
+          </div>
 
           {summary?.participantsCount === 0 && <div className="empty-state attendance-empty">
             Brak danych o uczestnikach zapisanych na to wydarzenie.

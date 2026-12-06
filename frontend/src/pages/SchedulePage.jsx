@@ -88,6 +88,7 @@ export function SchedulePage({ user, onUnauthorized, onForbidden }) {
 
     return (
         <div className="container main-content">
+            <h1>Harmonogram</h1>
             <section className="stats-grid" aria-label="Podsumowanie harmonogramu">
                 <div className="stat-card">
                     <div className="stat-label">Wydarzenia w zakresie</div>
