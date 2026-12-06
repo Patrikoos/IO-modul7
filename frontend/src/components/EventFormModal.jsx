@@ -45,7 +45,7 @@ export default function EventFormModal({
     } else {
       setForm(createNewEventForm(categories));
     }
-  }, [isOpen, initialEvent, categories]);
+  }, [isOpen, initialEvent?.id]);
 
   if (!isOpen) return null;
 

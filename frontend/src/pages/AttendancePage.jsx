@@ -61,6 +61,7 @@ export default function AttendancePage({ confirmationToken = '' }) {
   const [generatingQr, setGeneratingQr] = useState(false);
   const [qrCodes, setQrCodes] = useState([]);
   const [enlargedQr, setEnlargedQr] = useState(null);
+  const [archivedQrWarningOpen, setArchivedQrWarningOpen] = useState(false);
 
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
@@ -149,6 +150,7 @@ export default function AttendancePage({ confirmationToken = '' }) {
   }, [attendanceApi, confirmationRetry, confirmationToken, loadHistory]);
 
   const selectedEvent = events.find((event) => event.id === selectedEventId);
+  const isArchived = selectedEvent?.status === 'ARCHIVED';
   const sortedHistory = useMemo(() => [...history].sort((a, b) =>
     (b.eventDate || '').localeCompare(a.eventDate || '')), [history]);
 
@@ -168,7 +170,11 @@ export default function AttendancePage({ confirmationToken = '' }) {
 
   const generateQr = async (event) => {
     event.preventDefault();
-    if (!expiresAt) return;
+    if (isArchived) {
+      setArchivedQrWarningOpen(true);
+      return;
+    }
+    if (!expiresAt || !selectedEventId) return;
     setGeneratingQr(true);
     setError('');
     setFeedback('');
@@ -295,7 +301,17 @@ export default function AttendancePage({ confirmationToken = '' }) {
               Kod QR ważny do
               <input id="qr-expires-at" type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} required />
             </label>
-            <button type="submit" className="btn btn-primary" disabled={generatingQr || !selectedEventId}>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={generatingQr || !selectedEventId}
+              onClick={(event) => {
+                if (isArchived) {
+                  event.preventDefault();
+                  setArchivedQrWarningOpen(true);
+                }
+              }}
+            >
               {generatingQr ? 'Generowanie...' : 'Wygeneruj kod QR'}
             </button>
           </form>
@@ -339,6 +355,19 @@ export default function AttendancePage({ confirmationToken = '' }) {
           <p className="attendance-muted">
             {selectedEvent?.title ? `${selectedEvent.title} · ` : ''}Ważny do {formatDate(enlargedQr.expiresAt)}
           </p>
+        </div>
+      </Modal>}
+      {archivedQrWarningOpen && <Modal
+        title="Nie można wygenerować kodu QR"
+        onClose={() => setArchivedQrWarningOpen(false)}
+      >
+        <div className="modal-body">
+          <p>Nie można generować kodu QR dla zarchiwizowanego wydarzenia.</p>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn btn-primary" onClick={() => setArchivedQrWarningOpen(false)}>
+            Rozumiem
+          </button>
         </div>
       </Modal>}
     </section>

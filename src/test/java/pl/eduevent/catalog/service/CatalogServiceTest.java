@@ -109,6 +109,7 @@ class CatalogServiceTest {
                 title,
                 "Opis wydarzenia testowego",
                 LocalDateTime.of(2026, 12, 10, 16, 0),
+                60,
                 "Sala 101",
                 UUID.randomUUID(),
                 "Warsztaty",

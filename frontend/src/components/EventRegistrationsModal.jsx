@@ -35,6 +35,7 @@ export default function EventRegistrationsModal({event, onClose, onChanged}) {
     const [error, setError] = useState('');
     const [feedback, setFeedback] = useState('');
     const [promotingId, setPromotingId] = useState(null);
+    const [promotionTarget, setPromotionTarget] = useState(null);
 
     const load = useCallback(async () => {
         try {
@@ -56,20 +57,35 @@ export default function EventRegistrationsModal({event, onClose, onChanged}) {
     const isFull = confirmed.length >= event.capacity;
     const canPromote = event.status === 'PUBLISHED';
 
-    const handlePromote = async (registration) => {
-        const label = personLabel(registration);
-        const message = isFull
-            ? `Wydarzenie jest pełne (${confirmed.length}/${event.capacity}). `
-            + `Przesunięcie osoby ${label} przekroczy limit miejsc. Kontynuować?`
-            : `Przesunąć osobę ${label} na listę główną?`;
-        if (!window.confirm(message)) return;
+    const handlePromote = (registration) => {
+        setError('');
+        setFeedback('');
+        setPromotionTarget(registration);
+    };
 
-        setPromotingId(registration.userId);
+    const closePromotionConfirmation = () => {
+        if (promotingId !== null) return;
+        setPromotionTarget(null);
+    };
+
+    const handleClose = () => {
+        if (promotionTarget) {
+            closePromotionConfirmation();
+            return;
+        }
+        onClose();
+    };
+
+    const confirmPromotion = async () => {
+        if (!promotionTarget || promotingId !== null || isFull) return;
+
+        setPromotingId(promotionTarget.userId);
         setError('');
         setFeedback('');
         try {
-            await api.promoteRegistration(event.id, registration.userId);
+            await api.promoteRegistration(event.id, promotionTarget.userId);
             setFeedback('Przesunięto na listę główną.');
+            setPromotionTarget(null);
             onChanged?.();
         } catch (err) {
             setError(err.message || 'Nie udało się przesunąć uczestnika.');
@@ -80,99 +96,140 @@ export default function EventRegistrationsModal({event, onClose, onChanged}) {
     };
 
     return (
-        <Modal title={`Zapisy: ${event.title}`} onClose={onClose}>
+        <Modal
+            title={promotionTarget ? 'Potwierdź przesunięcie' : `Zapisy: ${event.title}`}
+            onClose={handleClose}
+        >
             <div className="modal-body">
                 {error && <div className="alert alert-error" role="alert">{error}</div>}
                 {feedback && <div className="alert alert-success" role="status">{feedback}</div>}
-                {loading && <p>Ładowanie zapisów…</p>}
-
-                {lists && (
+                {promotionTarget ? (
+                    <p>
+                        {isFull
+                            ? `Brak wolnych miejsc (${confirmed.length}/${event.capacity}). `
+                            + `Nie można przesunąć osoby ${personLabel(promotionTarget)} na listę główną.`
+                            : `Przesunąć osobę ${personLabel(promotionTarget)} na listę główną?`}
+                    </p>
+                ) : (
                     <>
-                        <section>
-                            <div className="detail-label">
-                                Lista główna ({confirmed.length}/{event.capacity})
-                            </div>
-                            {confirmed.length > event.capacity && (
-                                <div
-                                    className="alert"
-                                    role="status"
-                                    style={{
-                                        background: 'var(--warning-bg)',
-                                        color: 'var(--warning)',
-                                        border: '1px solid #fcd34d',
-                                        marginTop: '8px',
-                                        marginBottom: 0
-                                    }}
-                                >
-                                    Liczba osób przekracza limit miejsc
-                                    (ręczne przesunięcie z listy rezerwowej).
-                                </div>
-                            )}
-                            {confirmed.length === 0 ? (
-                                <p className="detail-value">Brak zapisanych osób.</p>
-                            ) : (
-                                <ul style={listStyle}>
-                                    {confirmed.map((registration) => (
-                                        <li key={registration.userId} style={rowStyle}>
-                                            <Person registration={registration}/>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </section>
+                        {loading && <p>Ładowanie zapisów…</p>}
 
-                        <section>
-                            <div className="detail-label">
-                                Lista rezerwowa ({waitlist.length})
-                            </div>
-                            {waitlist.length === 0 ? (
-                                <p className="detail-value">Lista rezerwowa jest pusta.</p>
-                            ) : (
-                                <ol style={listStyle}>
-                                    {waitlist.map((registration, index) => (
-                                        <li key={registration.userId} style={rowStyle}>
-                                            <span>
-                                                {index + 1}. <Person registration={registration}/>
-                                            </span>
-                                            {canPromote && (
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-sm btn-primary"
-                                                    onClick={() => handlePromote(registration)}
-                                                    disabled={promotingId !== null}
-                                                >
-                                                    {promotingId === registration.userId
-                                                        ? 'Przesuwanie…'
-                                                        : 'Przesuń na listę główną'}
-                                                </button>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ol>
-                            )}
-                        </section>
+                        {lists && (
+                            <>
+                                <section>
+                                    <div className="detail-label">
+                                        Lista główna ({confirmed.length}/{event.capacity})
+                                    </div>
+                                    {confirmed.length > event.capacity && (
+                                        <div
+                                            className="alert"
+                                            role="status"
+                                            style={{
+                                                background: 'var(--warning-bg)',
+                                                color: 'var(--warning)',
+                                                border: '1px solid #fcd34d',
+                                                marginTop: '8px',
+                                                marginBottom: 0
+                                            }}
+                                        >
+                                            Liczba osób przekracza limit miejsc
+                                            (ręczne przesunięcie z listy rezerwowej).
+                                        </div>
+                                    )}
+                                    {confirmed.length === 0 ? (
+                                        <p className="detail-value">Brak zapisanych osób.</p>
+                                    ) : (
+                                        <ul style={listStyle}>
+                                            {confirmed.map((registration) => (
+                                                <li key={registration.userId} style={rowStyle}>
+                                                    <Person registration={registration}/>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </section>
 
-                        {cancelled.length > 0 && (
-                            <details>
-                                <summary className="detail-label">
-                                    Anulowane zapisy ({cancelled.length})
-                                </summary>
-                                <ul style={listStyle}>
-                                    {cancelled.map((registration) => (
-                                        <li key={registration.userId} style={rowStyle}>
-                                            <Person registration={registration}/>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </details>
+                                <section>
+                                    <div className="detail-label">
+                                        Lista rezerwowa ({waitlist.length})
+                                    </div>
+                                    {isFull && waitlist.length > 0 && (
+                                        <p className="detail-value" role="status">
+                                            Brak wolnych miejsc na liście głównej — nie można przesunąć uczestnika.
+                                        </p>
+                                    )}
+                                    {waitlist.length === 0 ? (
+                                        <p className="detail-value">Lista rezerwowa jest pusta.</p>
+                                    ) : (
+                                        <ol style={listStyle}>
+                                            {waitlist.map((registration, index) => (
+                                                <li key={registration.userId} style={rowStyle}>
+                                                    <span>
+                                                        {index + 1}. <Person registration={registration}/>
+                                                    </span>
+                                                    {canPromote && (
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-sm btn-primary"
+                                                            onClick={() => handlePromote(registration)}
+                                                            disabled={promotingId !== null || isFull}
+                                                            title={isFull ? 'Brak wolnych miejsc na liście głównej.' : undefined}
+                                                        >
+                                                            {promotingId === registration.userId
+                                                                ? 'Przesuwanie…'
+                                                                : 'Przesuń na listę główną'}
+                                                        </button>
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    )}
+                                </section>
+
+                                {cancelled.length > 0 && (
+                                    <details>
+                                        <summary className="detail-label">
+                                            Anulowane zapisy ({cancelled.length})
+                                        </summary>
+                                        <ul style={listStyle}>
+                                            {cancelled.map((registration) => (
+                                                <li key={registration.userId} style={rowStyle}>
+                                                    <Person registration={registration}/>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </details>
+                                )}
+                            </>
                         )}
                     </>
                 )}
             </div>
             <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={onClose}>
-                    Zamknij
-                </button>
+                {promotionTarget ? (
+                    <>
+                        <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={closePromotionConfirmation}
+                            disabled={promotingId !== null}
+                        >
+                            Anuluj
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={confirmPromotion}
+                            disabled={promotingId !== null || isFull}
+                        >
+                            {promotingId !== null ? 'Przesuwanie…' : 'Przesuń na listę główną'}
+                        </button>
+                    </>
+                ) : (
+                    <button type="button" className="btn btn-secondary" onClick={onClose}>
+                        Zamknij
+                    </button>
+                )}
             </div>
         </Modal>
     );
