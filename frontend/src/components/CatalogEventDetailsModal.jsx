@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import RegistrationActions from './EventRegistrationActions.jsx';
 import StatusBadge from './StatusBadge.jsx';
 
 export function splitStartTime(startTime) {
@@ -16,9 +17,8 @@ export default function CatalogEventDetailsModal({
   catalogEvent,
   loading = false,
   error = '',
-  isAuthenticated = false,
   onClose,
-  onEnroll
+  onChanged
 }) {
   const closeButton = useRef(null);
   const open = Boolean(catalogEvent || loading || error);
@@ -129,21 +129,7 @@ export default function CatalogEventDetailsModal({
 
         <div className="modal-footer modal-footer-between">
           <div className="action-group">
-            {!loading && !error && event && (
-              isAuthenticated ? (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => onEnroll?.(event.id, event.title)}
-                >
-                  Przejdź do zapisu
-                </button>
-              ) : (
-                <a className="btn btn-primary" href="#/login" onClick={onClose}>
-                  Zaloguj się, aby się zapisać
-                </a>
-              )
-            )}
+            {!loading && !error && event && <RegistrationActions event={event} onChanged={onChanged} />}
           </div>
 
           <button type="button" className="btn btn-secondary" onClick={onClose}>

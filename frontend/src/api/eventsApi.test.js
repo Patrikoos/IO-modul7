@@ -66,6 +66,31 @@ test('GET własnego zapisu zwraca null dla statusu 204 No Content', async () => 
   assert.equal(result, null);
 });
 
+test('zapisuje uczestnika na wydarzenie przez POST z aktualną sesją', async () => {
+  let capturedUrl = null;
+  let capturedOptions = null;
+  const registration = {
+    eventId: 'evt-1',
+    userId: 'user-1',
+    status: 'CONFIRMED',
+    waitlistPosition: null
+  };
+  const mockFetch = async (url, options) => {
+    capturedUrl = url;
+    capturedOptions = options;
+    return jsonResponse(201, registration);
+  };
+  const withSession = (operation) => operation('shared-session');
+  const api = createEventsApi('/api', mockFetch, () => ({}), withSession);
+
+  const result = await api.registerForEvent('evt-1');
+
+  assert.equal(capturedUrl, '/api/events/evt-1/registrations');
+  assert.equal(capturedOptions.method, 'POST');
+  assert.equal(capturedOptions.headers.Authorization, 'Bearer shared-session');
+  assert.deepEqual(result, registration);
+});
+
 test('rzuca ApiError ze statusem i fieldErrors przy błędzie 400/403', async () => {
   const mockFetch = async () =>
     jsonResponse(400, {
