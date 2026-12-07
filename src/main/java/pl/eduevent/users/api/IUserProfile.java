@@ -38,6 +38,9 @@ public interface IUserProfile {
     /** Odczyt wewnętrzny danych nazwiskowych wybranych kont. */
     List<UserNameDto> findUserNames(Collection<UUID> userIds);
 
+    /** Odczyt wewnętrzny loginów wybranych kont. */
+    List<UserLoginDto> findUserLogins(Collection<UUID> userIds);
+
     /** Odczyt wewnętrzny adresu do komunikacji z określonym odbiorcą. */
     Optional<UserContactDto> findUserContact(UUID userId);
 }

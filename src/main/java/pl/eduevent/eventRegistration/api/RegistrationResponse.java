@@ -7,6 +7,7 @@ import java.util.UUID;
 public record RegistrationResponse(
         UUID eventId,
         UUID userId,
+        String login,
         RegistrationStatus status,
         Integer waitlistPosition
 ) {

@@ -15,13 +15,13 @@ const rowStyle = {
 const listStyle = {listStyle: 'none', margin: 0, padding: 0};
 
 function Person({registration}) {
-    return registration.userName
-        ? <span title={registration.userId}>{registration.userName}</span>
-        : <span className="detail-mono">{registration.userId}</span>;
+    return registration.login
+        ? <span>{registration.login}</span>
+        : <span className="detail-mono">Nieznany użytkownik</span>;
 }
 
 function personLabel(registration) {
-    return registration.userName || registration.userId;
+    return registration.login || 'Nieznany użytkownik';
 }
 
 export default function EventRegistrationsModal({event, onClose, onChanged}) {

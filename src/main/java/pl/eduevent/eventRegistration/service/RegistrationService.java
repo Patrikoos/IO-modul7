@@ -17,10 +17,14 @@ import pl.eduevent.eventRegistration.exception.RegistrationForbiddenException;
 import pl.eduevent.eventRegistration.exception.RegistrationNotFoundException;
 import pl.eduevent.eventRegistration.repository.RegistrationRepository;
 import pl.eduevent.notification.api.INotificationService;
+import pl.eduevent.users.api.IUserProfile;
+import pl.eduevent.users.api.UserLoginDto;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -28,10 +32,16 @@ public class RegistrationService implements IEventRegistration {
     
     private final RegistrationRepository registrationRepository;
     private final INotificationService notificationService;
+    private final IUserProfile userProfile;
     
-    public RegistrationService(RegistrationRepository registrationRepository, INotificationService notificationService) {
+    public RegistrationService(
+            RegistrationRepository registrationRepository,
+            INotificationService notificationService,
+            IUserProfile userProfile
+    ) {
         this.registrationRepository = registrationRepository;
         this.notificationService = notificationService;
+        this.userProfile = userProfile;
     }
     
     @Transactional
@@ -178,9 +188,17 @@ public class RegistrationService implements IEventRegistration {
     }
 
     private List<RegistrationResponse> getRegistrationsByStatus(UUID eventId, RegistrationStatus status) {
-        return registrationRepository.findAllByEventIdAndStatusOrderByRegisteredAtAscIdAsc(eventId, status)
+        List<Registration> registrations = registrationRepository
+                .findAllByEventIdAndStatusOrderByRegisteredAtAscIdAsc(eventId, status);
+        Map<UUID, String> logins = userProfile.findUserLogins(registrations.stream()
+                        .map(Registration::getUserId)
+                        .distinct()
+                        .toList())
                 .stream()
-                .map(registration -> toResponse(registration, null))
+                .collect(Collectors.toMap(UserLoginDto::id, UserLoginDto::login));
+
+        return registrations.stream()
+                .map(registration -> toResponse(registration, null, logins.get(registration.getUserId())))
                 .toList();
     }
 
@@ -270,9 +288,19 @@ public class RegistrationService implements IEventRegistration {
     }
     
     private RegistrationResponse toResponse(Registration registration, Integer position) {
+        String login = userProfile.findUserLogins(List.of(registration.getUserId())).stream()
+                .filter(user -> user.id().equals(registration.getUserId()))
+                .map(UserLoginDto::login)
+                .findFirst()
+                .orElse(null);
+        return toResponse(registration, position, login);
+    }
+
+    private RegistrationResponse toResponse(Registration registration, Integer position, String login) {
         return new RegistrationResponse(
                 registration.getEventId(),
                 registration.getUserId(),
+                login,
                 registration.getStatus(),
                 position
         );

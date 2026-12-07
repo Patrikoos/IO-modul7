@@ -172,6 +172,19 @@ public class UserService implements IUserProfile {
     }
 
     @Override
+    public List<UserLoginDto> findUserLogins(Collection<UUID> userIds) {
+        if (userIds == null || userIds.stream().anyMatch(Objects::isNull)) {
+            throw new InvalidInputException("Lista identyfikatorów kont zawiera błędne dane.");
+        }
+        if (userIds.isEmpty()) {
+            return List.of();
+        }
+        return users.findAllById(Set.copyOf(userIds)).stream()
+                .map(user -> new UserLoginDto(user.getId(), user.getLogin()))
+                .toList();
+    }
+
+    @Override
     public Optional<UserContactDto> findUserContact(UUID userId) {
         return users.findById(requireId(userId)).map(user -> new UserContactDto(user.getId(), user.getEmail()));
     }
