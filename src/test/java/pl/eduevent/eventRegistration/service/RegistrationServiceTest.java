@@ -19,6 +19,8 @@ import pl.eduevent.eventRegistration.exception.RegistrationForbiddenException;
 import pl.eduevent.eventRegistration.exception.RegistrationNotFoundException;
 import pl.eduevent.eventRegistration.repository.RegistrationRepository;
 import pl.eduevent.notification.api.INotificationService;
+import pl.eduevent.users.api.IUserProfile;
+import pl.eduevent.users.api.UserLoginDto;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -45,13 +47,15 @@ public class RegistrationServiceTest {
     private RegistrationRepository registrationRepository;
     @Mock
     private INotificationService notificationService;
+    @Mock
+    private IUserProfile userProfile;
     
     private RegistrationService registrationService;
     private Event event;
     
     @BeforeEach
     void setUp() {
-        registrationService = new RegistrationService(registrationRepository, notificationService);
+        registrationService = new RegistrationService(registrationRepository, notificationService, userProfile);
         event = publishedEvent(1);
         setParticipantId(PARTICIPANT_ID);
     }
@@ -376,6 +380,23 @@ public class RegistrationServiceTest {
         assertThat(response.status()).isEqualTo(RegistrationStatus.CONFIRMED);
         assertThat(waitlisted.getStatus()).isEqualTo(RegistrationStatus.CONFIRMED);
         verify(notificationService).notifyWaitlistPromoted(PARTICIPANT_ID, EVENT_ID);
+    }
+
+    @Test
+    void registrationListIncludesParticipantLogin() {
+        event.setOrganizerId(ORGANIZER_ID);
+        setOrganizerId(ORGANIZER_ID);
+        Registration confirmed = registration(PARTICIPANT_ID, RegistrationStatus.CONFIRMED);
+        when(registrationRepository.findEvent(EVENT_ID)).thenReturn(Optional.of(event));
+        when(registrationRepository.findAllByEventIdAndStatusOrderByRegisteredAtAscIdAsc(
+                EVENT_ID, RegistrationStatus.CONFIRMED)).thenReturn(List.of(confirmed));
+        when(userProfile.findUserLogins(List.of(PARTICIPANT_ID)))
+                .thenReturn(List.of(new UserLoginDto(PARTICIPANT_ID, "anna.nowak")));
+
+        var response = registrationService.getEventRegistrations(EVENT_ID, RegistrationStatus.CONFIRMED);
+
+        assertThat(response.confirmedRegistrations()).hasSize(1);
+        assertThat(response.confirmedRegistrations().getFirst().login()).isEqualTo("anna.nowak");
     }
 
     @Test
