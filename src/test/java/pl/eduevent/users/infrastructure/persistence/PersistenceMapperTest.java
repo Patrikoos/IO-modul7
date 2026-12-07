@@ -11,6 +11,19 @@ import pl.eduevent.users.domain.User;
 
 class PersistenceMapperTest {
     @Test
+    void loadsAccountsWithNamesOutsideTheCurrentLimits() {
+        User user = new User(UUID.randomUUID(), "anna", "test-hash", "Anna", "Żak", "anna@test.pl", Role.ORGANIZER);
+        UserEntity row = PersistenceMapper.toEntity(user);
+        row.firstName = "Li";
+        row.lastName = "a".repeat(51);
+
+        User restored = PersistenceMapper.toDomain(row);
+
+        assertThat(restored.getFirstName()).isEqualTo(row.firstName);
+        assertThat(restored.getLastName()).isEqualTo(row.lastName);
+    }
+
+    @Test
     void mapsEveryAccountFieldInBothDirections() {
         User user = new User(UUID.randomUUID(), "anna", "test-hash", "Anna", "Żak", "anna@test.pl", Role.ORGANIZER);
         User result = PersistenceMapper.toDomain(PersistenceMapper.toEntity(user));

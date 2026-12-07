@@ -13,7 +13,7 @@ class UserValidationTest {
     void canonicalizesIdentifiersAndTrimsNames() {
         assertEquals("ania.test_2-3", UserValidation.login(" Ania.Test_2-3 "));
         assertEquals("j.o'neil+praca@example.edu.pl", UserValidation.email(" J.O'Neil+Praca@Example.EDU.PL "));
-        assertEquals("Łucja Żółć", UserValidation.name("  Łucja Żółć  "));
+        assertEquals("Żółć", UserValidation.name("  Z\u0307ółć  "));
     }
 
     @ParameterizedTest
@@ -25,8 +25,10 @@ class UserValidationTest {
 
     @Test
     void enforcesBoundariesForLoginAndEmail() {
-        assertEquals(64, UserValidation.login("a".repeat(64)).length());
-        assertThrows(InvalidInputException.class, () -> UserValidation.login("a".repeat(65)));
+        assertEquals(50, UserValidation.login("a".repeat(50)).length());
+        assertThrows(InvalidInputException.class, () -> UserValidation.login("a".repeat(51)));
+        assertEquals(64, UserValidation.existingLogin("A".repeat(64)).length());
+        assertThrows(InvalidInputException.class, () -> UserValidation.existingLogin("a".repeat(65)));
         String local = "x".repeat(64);
         String label = "d".repeat(63);
         String email = local + "@" + label + "." + label + "." + "s".repeat(61);
@@ -45,9 +47,15 @@ class UserValidationTest {
 
     @Test
     void namesAreMeasuredInUnicodeCodePoints() {
-        String name = "𠮷".repeat(100);
+        assertEquals("Żak", UserValidation.name("  Żak  "));
+        assertThrows(InvalidInputException.class, () -> UserValidation.name("  Li  "));
+        String name = "𠮷".repeat(50);
         assertEquals(name, UserValidation.name(name));
         assertThrows(InvalidInputException.class, () -> UserValidation.name(name + "a"));
+        assertThrows(InvalidInputException.class, () -> UserValidation.name("Ann4"));
+        assertThrows(InvalidInputException.class, () -> UserValidation.name("Anna-Maria"));
+        assertThrows(InvalidInputException.class, () -> UserValidation.name("Anna Maria"));
+        assertThrows(InvalidInputException.class, () -> UserValidation.name("Anna😀"));
         assertThrows(InvalidInputException.class, () -> UserValidation.name(" \u00a0 "));
         assertThrows(InvalidInputException.class, () -> UserValidation.name("A\u0000B"));
         assertThrows(InvalidInputException.class, () -> UserValidation.name(String.valueOf(Character.MIN_HIGH_SURROGATE)));
@@ -58,6 +66,8 @@ class UserValidationTest {
     void passwordsKeepWhitespaceAndAreBoundedInCodePointsAndUtf8Bytes() {
         String password = " ą bcdefghijklm ";
         assertEquals(password, UserValidation.password(password));
+        assertEquals("a".repeat(32), UserValidation.password("a".repeat(32)));
+        assertThrows(InvalidInputException.class, () -> UserValidation.password("a".repeat(33)));
         assertEquals("😀".repeat(8), UserValidation.password("😀".repeat(8)));
         assertThrows(InvalidInputException.class, () -> UserValidation.password("😀".repeat(7)));
         assertEquals("😀".repeat(18), UserValidation.password("😀".repeat(18)));

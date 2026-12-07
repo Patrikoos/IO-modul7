@@ -24,7 +24,7 @@ Lokalny adres backendu to `http://localhost:8080`. We frontendzie z proxy Vite u
 
 Reset hasła administratora nie wymaga starego hasła. Kolejne logowanie wymaga nowego hasła. Usunięcie konta z powiązaniem chronionym przez bazę, np. z wydarzeniem organizatora, zwraca `409` i pozostawia konto wraz z sesjami.
 
-Nowe hasło musi mieć co najmniej 8 znaków Unicode i najwyżej 72 bajty UTF-8.
+Imię i nazwisko muszą mieć po 3–50 liter, w tym mogą zawierać polskie litery. Nowe hasło musi mieć od 8 do 32 znaków. Hasło z wieloma emoji lub innymi znakami spoza podstawowego alfabetu może wymagać skrócenia.
 
 Pola wymienione w tabeli są obowiązkowe. Dla żądań z treścią ustaw `Content-Type: application/json`. Profil i wpis na liście kont zawierają `id`, `login`, `firstName`, `lastName`, `email` i `role`. Role to `ADMIN`, `ORGANIZER` i `PARTICIPANT`. Parametr `userId` w ścieżce oznacza UUID konta. Odpowiedź 204 ma puste body.
 

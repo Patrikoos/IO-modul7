@@ -202,8 +202,13 @@ export function ChangePasswordModal({ onClose }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const rules = { oldPassword: validateExistingPassword, newPassword: validateNewPassword };
     const { values } = form;
+    const rules = {
+      oldPassword: validateExistingPassword,
+      newPassword: (value) => value && value === values.oldPassword
+        ? 'Podane hasło jest identyczne jak poprzednie hasło'
+        : validateNewPassword(value)
+    };
     if (values.newPassword !== values.newPasswordRepeat) {
       rules.newPasswordRepeat = () => 'Hasła nie są identyczne.';
     }

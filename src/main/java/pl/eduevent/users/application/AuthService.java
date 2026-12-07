@@ -39,7 +39,7 @@ public class AuthService implements IAuth {
         if (!this.lifetime.isPositive()) {
             throw new IllegalArgumentException("Czas ważności sesji musi wynosić co najmniej mikrosekundę.");
         }
-        this.dummyHash = hasher.toHash(UUID.randomUUID().toString());
+        this.dummyHash = hasher.toHash(UUID.randomUUID().toString().replace("-", ""));
     }
 
     @Override
@@ -67,7 +67,7 @@ public class AuthService implements IAuth {
     public SessionDto login(String login, String password) {
         String canonicalLogin;
         try {
-            canonicalLogin = UserValidation.login(login);
+            canonicalLogin = UserValidation.existingLogin(login);
         } catch (InvalidInputException ex) {
             throw new InvalidCredentialsException();
         }

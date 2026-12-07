@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import pl.eduevent.users.api.InvalidInputException;
 
 class PasswordHasherTest {
@@ -32,12 +31,11 @@ class PasswordHasherTest {
     }
 
     @Test
-    void verifiesExistingPbkdf2HashesBeyondTheBcryptLimit() {
-        String password = "ą".repeat(37);
-        var legacy = new Pbkdf2PasswordEncoder("", 16, 600_000,
-                Pbkdf2PasswordEncoder.SecretKeyFactoryAlgorithm.PBKDF2WithHmacSHA256);
-        String hash = "{pbkdf2-sha256}" + legacy.encode(password);
-        assertTrue(hasher.verifyPassword(password, hash));
-        assertFalse(hasher.verifyPassword(password + "a", hash));
+    void acceptsExistingBcryptPasswordsAndRejectsLegacyFormat() {
+        var encoder = new BCryptPasswordEncoder(4);
+        String longPassword = "ą".repeat(36);
+        assertTrue(hasher.verifyPassword(longPassword, encoder.encode(longPassword)));
+        assertTrue(hasher.verifyPassword("admin", encoder.encode("admin")));
+        assertFalse(hasher.verifyPassword("admin", "{pbkdf2-sha256}" + "0".repeat(96)));
     }
 }

@@ -72,6 +72,9 @@ public class UserService implements IUserProfile {
         if (!hasher.verifyPassword(oldPassword, owner.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
+        if (oldPassword.equals(newPassword)) {
+            throw new InvalidInputException("Podane hasło jest identyczne jak poprzednie hasło");
+        }
         savePassword(owner, newPassword);
     }
 

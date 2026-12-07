@@ -20,7 +20,7 @@ final class PersistenceMapper {
     }
 
     static User toDomain(UserEntity row) {
-        return new User(row.id, row.login, row.passwordHash, row.firstName, row.lastName, row.email, row.role, row.active);
+        return User.restore(row.id, row.login, row.passwordHash, row.firstName, row.lastName, row.email, row.role, row.active);
     }
 
     static SessionEntity toEntity(Session session) {
